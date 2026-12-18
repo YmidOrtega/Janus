@@ -121,11 +121,11 @@ GPL-2.0. See [LICENSE](LICENSE).
 ---
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/engine-plate-dark.svg" />
-  <img src="docs/img/engine-plate-light.svg" alt="Engine plate: Janus, handbuilt by Ymid Ortega, Android 7.0+, Wake-on-LAN, SSH, since 2026. Its serial number is a 102-byte magic packet: six FF bytes, then the MAC AB:12:CD:34:EF:56 sixteen times" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/seal-dark.svg" />
+  <img src="docs/img/seal-light.svg" alt="Seal: Janus, handbuilt by Ymid, Android 7.0+, Wake-on-LAN, SSH, since 2026. Its serial number is a 102-byte magic packet: six FF bytes, then the MAC AB:12:CD:34:EF:56 sixteen times" width="880" />
 </picture>
 
 <sub>The serial number is the packet that wakes a machine: six `FF` bytes and the target's MAC sixteen
 times, 102 bytes, as `PacketBuilder` builds it and
 [`PacketBuilderTest`](app/src/test/java/com/ymid/wakeonlan/wol/PacketBuilderTest.java) checks it.
-By [Ymid Ortega](https://github.com/YmidOrtega).</sub>
+Each tick of the ring is one of them. By [Ymid Ortega](https://github.com/YmidOrtega).</sub>
