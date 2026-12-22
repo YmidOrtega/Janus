@@ -24,21 +24,21 @@ App name: Janus. Base package/applicationId: `com.ymid.wakeonlan`.
 - Database encryption: `DatabaseInstanceManager` uses SQLCipher (native) and will migrate an existing plaintext DB in-place to an encrypted DB using `DatabaseKeyManager`. This runs on app startup if a DB file exists. Key facts:
   - DB file name is `database-name` (searchable string in code).
   - Migration will open plaintext DB and create an encrypted copy, then replace the original file. Be careful when writing tests or modifying DB code.
-  - The builder uses `.allowMainThreadQueries()` — codebase expects synchronous DB access in some places.
+  - Main-thread queries are not enabled. Use `DeviceRepository.getAllAsync(...)` or the LiveData from `getAllAsObservable()`.
 - Room migrations are implemented as classes in `persistence/migrations` and are registered in `DatabaseInstanceManager` (look at `addMigrations(...)`).
 - Uses Java 8 Streams and `androidx.lifecycle.Transformations.map()` for LiveData mapping (see `DeviceRepository`).
 - Data binding and view binding: `app/build.gradle` enables `dataBinding` and `viewBinding` is enabled in `shared-build.gradle`.
 - Quick settings tiles and quick-access: implementations live under `quicksettings` and `quickaccess` packages and are integrated via TileService & Shortcut APIs.
 
 5) Build, signing, runtime environment hints
-- SDK & compile target: compileSdk 34, targetSdk 34, minSdk 24 (see `shared-build.gradle`).
+- SDK & compile target: compileSdk 36, targetSdk 36, minSdk 24 (see `shared-build.gradle`).
 - Java compatibility: Java 17 for Android modules.
-- Native SQLCipher libs are pulled from Maven (`net.zetetic:android-database-sqlcipher`). Ensure the Android SDK and NDK are available on the build machine if you run instrumentation tests or build native artifacts.
+- Native SQLCipher libs are pulled from Maven (`net.zetetic:sqlcipher-android`). Ensure the Android SDK and NDK are available on the build machine if you run instrumentation tests or build native artifacts.
 - Release signing: `shared-build.gradle` reads signing properties via Gradle properties: `UPLOAD_KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Provide them in your environment or `gradle.properties` for `assembleRelease`.
 
 6) Tests and debugging
 - Unit tests: `app/src/test` contains JVM unit tests — run with `./gradlew :app:test`.
-- Instrumentation / UI tests: none obvious in repo; to run on device/emulator: `./gradlew connectedAndroidTest` (emulator must match API level and have Play services if needed).
+- Instrumentation / UI tests: `app/src/androidTest`; to run on device/emulator: `./gradlew connectedAndroidTest` (emulator must match API level and have Play services if needed).
 - When debugging persistence or SQLCipher issues, inspect `DatabaseInstanceManager` and the `isAlreadyEncrypted` detection logic (reads first 16 bytes looking for `SQLite format 3`).
 
 7) Conventions & patterns specific to this project
@@ -56,7 +56,4 @@ App name: Janus. Base package/applicationId: `com.ymid.wakeonlan`.
 
 9) Suggested first automated tasks for an agent
 - Add or update a small Room migration: create a migration class and add it to `DatabaseInstanceManager`.
-- Add unit tests covering `ShutdownModelFactory` behavior (pure Java logic, easy to run with `./gradlew test`).
 - Improve error messaging around DB encryption migration by adding more descriptive logs and guard rails (quick win).
-
-If you need more detailed walkthroughs (e.g., how to add a new Room column and produce a migration, or how to safely run instrumentation tests with SQLCipher), ask and I will produce step-by-step patches or test-run commands.
