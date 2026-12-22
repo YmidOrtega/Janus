@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="umbral_open">Abrir Umbral, el universo de Janus</string>
+    <string name="umbral_close">Cerrar</string>
+    <string name="umbral_touch">Toca para emitir un pulso o arrastra y suelta el portal</string>
+    <string name="umbral_empty">Aún no hay equipos</string>
+    <string name="umbral_online">● En línea %1$d</string>
+    <string name="umbral_offline">○ Sin conexión %1$d</string>
+    <string name="umbral_waking">◉ Despertando %1$d</string>
+    <string name="umbral_unknown">○ Sin datos %1$d</string>
+    <string name="umbral_birth">Nacer</string>
+    <string name="umbral_launch">Lanzar</string>
+    <string name="umbral_slow">0,4×</string>
+    <string name="umbral_split">Cruzar</string>
+</resources>

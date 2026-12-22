@@ -61,6 +61,18 @@ The app stores what it takes to log into your machines, so it treats them that w
 Firebase (Crashlytics, Analytics, Remote Config) is optional: the app builds and runs without
 `google-services.json`. Remote Config can switch background monitoring off without shipping an update.
 
+## Umbral
+
+Tap the two arcs beside the online count on the Devices tab. Each orbiting
+point represents one saved machine. Green means online, coral means offline,
+amber pulses while a machine wakes, and gray means no status is available yet.
+
+Drag and release the portal to launch it. **Birth** replays the rose disk,
+**Cross** opens the two halves, and **0.4×** slows the animation. These
+gestures only affect the drawing. The view uses the existing device status
+board and works without sending commands or running extra network checks.
+With system animations disabled the status view stays still.
+
 ## Build it
 
 JDK 17 and the Android SDK (compileSdk 36):

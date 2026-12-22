@@ -77,15 +77,26 @@ public final class DeviceStatusBoard {
 
     @MainThread
     public boolean isWaking(int deviceId) {
+        return wakeRemainingMs(deviceId) > 0;
+    }
+
+    @MainThread
+    public DeviceStatus getStatus(int deviceId) {
+        return lastStatus.getOrDefault(deviceId, DeviceStatus.UNKNOWN);
+    }
+
+    @MainThread
+    public long wakeRemainingMs(int deviceId) {
         Long sentAt = wakeSentAt.get(deviceId);
         if (sentAt == null) {
-            return false;
+            return 0;
         }
-        if (SystemClock.elapsedRealtime() - sentAt > WAKE_WINDOW_MS) {
+        long elapsed = SystemClock.elapsedRealtime() - sentAt;
+        if (elapsed > WAKE_WINDOW_MS) {
             wakeSentAt.remove(deviceId);
-            return false;
+            return 0;
         }
-        return lastStatus.get(deviceId) != DeviceStatus.ONLINE;
+        return getStatus(deviceId) == DeviceStatus.ONLINE ? 0 : WAKE_WINDOW_MS - elapsed + 1;
     }
 
     @MainThread

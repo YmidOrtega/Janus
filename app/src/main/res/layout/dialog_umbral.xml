@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingEnd="10dp"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingTop="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/jetbrains_mono"
+                android:text="@string/umbral_eyebrow"
+                android:textColor="@color/secondaryLightColor"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/umbral_title"
+                android:textAppearance="@style/TextAppearance.App.Display.Title"
+                android:textSize="26sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/close"
+            style="@style/Widget.Janus.Orbit"
+            android:text="@string/umbral_close" />
+    </LinearLayout>
+
+    <com.ymid.wakeonlan.ui.umbral.UmbralView
+        android:id="@+id/sky"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:contentDescription="@string/umbral_touch" />
+
+    <TextView
+        android:id="@+id/summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="10dp"
+        android:textColor="@color/primaryTextColor"
+        android:fontFamily="@font/jetbrains_mono"
+        android:lineSpacingExtra="5dp"
+        android:textSize="14sp" />
+
+    <HorizontalScrollView
+        android:id="@+id/controls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:paddingBottom="10dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center">
+
+            <Button android:id="@+id/birth" style="@style/Widget.Janus.Orbit"
+                android:text="@string/umbral_birth" />
+
+            <Button android:id="@+id/launch" style="@style/Widget.Janus.Orbit"
+                android:text="@string/umbral_launch" />
+
+            <Button android:id="@+id/slow" style="@style/Widget.Janus.Orbit"
+                android:text="@string/umbral_slow" />
+
+            <Button android:id="@+id/split" style="@style/Widget.Janus.Orbit"
+                android:text="@string/umbral_split"
+                android:textColor="#FF94A9" />
+        </LinearLayout>
+    </HorizontalScrollView>
+</LinearLayout>

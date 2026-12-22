@@ -54,6 +54,15 @@
                 tools:visibility="visible" />
         </LinearLayout>
 
+        <com.ymid.wakeonlan.ui.umbral.UmbralView
+            android:id="@+id/umbral"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/umbral_open"
+            android:focusable="true" />
+
         <LinearLayout
             android:id="@+id/header_counter_group"
             android:layout_width="wrap_content"

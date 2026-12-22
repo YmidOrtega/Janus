@@ -27,6 +27,8 @@ import com.ymid.wakeonlan.databinding.ActivityMainBinding;
 import com.ymid.wakeonlan.persistence.repository.DeviceRepository;
 import com.ymid.wakeonlan.shortcuts.DynamicShortcutManager;
 import com.ymid.wakeonlan.ui.onboarding.OnboardingActivity;
+import com.ymid.wakeonlan.ui.umbral.UmbralDialog;
+import com.ymid.wakeonlan.ui.umbral.UmbralFeed;
 import com.ymid.wakeonlan.update.InAppUpdateManager;
 
 public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost {
@@ -40,6 +42,11 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
 
     private ActivityMainBinding binding;
     private NavController navController;
+    private final UmbralFeed umbralFeed = new UmbralFeed();
+
+    public UmbralFeed getUmbralFeed() {
+        return umbralFeed;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +68,13 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
         LauncherIconManager.ensureValidState(this);
         initializeNavigation();
         initializeShortcuts();
+        umbralFeed.observe(this, binding.umbral::showSignals);
+        binding.umbral.setOnClickListener(v -> {
+            if (!getSupportFragmentManager().isStateSaved()
+                    && getSupportFragmentManager().findFragmentByTag("umbral") == null) {
+                new UmbralDialog().showNow(getSupportFragmentManager(), "umbral");
+            }
+        });
         InAppUpdateManager.attach(this);
         InAppUpdateManager.checkForUpdate(this);
     }
@@ -122,6 +136,7 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
 
     private void onDestinationChanged(NavDestination destination) {
         int id = destination.getId();
+        binding.umbral.setVisibility(id == R.id.deviceListFragment ? View.VISIBLE : View.GONE);
         binding.tabDevices.setSelected(id == R.id.deviceListFragment);
         binding.tabScan.setSelected(id == R.id.networkScanFragment);
         binding.tabHistory.setSelected(id == R.id.historyFragment);
@@ -176,7 +191,11 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
         DynamicShortcutManager dynamicShortcutManager = new DynamicShortcutManager();
         DeviceRepository.getInstance(this)
                 .getAllAsObservable()
-                .observe(this, devices -> dynamicShortcutManager.updateShortcuts(this, devices));
+                .observe(this, devices -> {
+                    dynamicShortcutManager.updateShortcuts(this, devices);
+                    umbralFeed.setIds(devices == null ? new int[0]
+                            : devices.stream().mapToInt(device -> device.id).toArray());
+                });
     }
 
     @Override

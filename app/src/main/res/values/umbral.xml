@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="umbral_title" translatable="false">Umbral</string>
+    <string name="umbral_eyebrow" translatable="false">07   /   JANUS</string>
+    <string name="umbral_normal" translatable="false">1×</string>
+    <style name="Theme.WakeOnLan.Umbral" parent="Theme.WakeOnLan">
+        <item name="android:windowBackground">#060A12</item>
+    </style>
+    <style name="Widget.Janus.Orbit" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">62dp</item>
+        <item name="backgroundTint">#17222D</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="android:textColor">@color/secondaryLightColor</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:paddingLeft">10dp</item>
+        <item name="android:paddingRight">10dp</item>
+    </style>
+    <string name="umbral_open">Open Umbral, the Janus universe</string>
+    <string name="umbral_close">Close</string>
+    <string name="umbral_touch">Tap for a pulse or drag and release the portal</string>
+    <string name="umbral_empty">No devices yet</string>
+    <string name="umbral_online">● Online %1$d</string>
+    <string name="umbral_offline">○ Offline %1$d</string>
+    <string name="umbral_waking">◉ Waking %1$d</string>
+    <string name="umbral_unknown">○ Unknown %1$d</string>
+    <string name="umbral_birth">Birth</string>
+    <string name="umbral_launch">Launch</string>
+    <string name="umbral_slow">0.4×</string>
+    <string name="umbral_split">Cross</string>
+</resources>
