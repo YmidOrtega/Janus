@@ -9,7 +9,7 @@ import android.graphics.Shader
 import androidx.core.graphics.withSave
 import kotlin.math.*
 
-enum class Signal { ONLINE, OFFLINE, WAKING, UNKNOWN }
+enum class Signal { ONLINE, OFFLINE, WAKING, STOPPING, UNKNOWN }
 
 private const val TAU = 6.2831855f
 private const val GREEN = 0xFF58F7C0.toInt()
@@ -81,6 +81,14 @@ internal class UmbralSky {
     var slow = false
     var static = false
 
+    private var change = Signal.UNKNOWN
+    private var changedAt = -5f
+
+    fun react(signal: Signal, compact: Boolean) {
+        change = signal
+        changedAt = if (compact) time else max(time, birth + 1.38f)
+    }
+
     fun advance(elapsed: Float) {
         if (static) return
         val dt = elapsed.coerceIn(0f, 0.08f) * if (slow) 0.4f else 1f
@@ -111,7 +119,7 @@ internal class UmbralSky {
             scale(z, z)
             if (compact) {
                 scale(1.17f, 1.17f)
-                gateway(0f, echo, true)
+                portal(0f, echo, true)
             } else {
                 sky(w, h, dx, dy, max(echo, open))
                 translate(dx, dy)
@@ -131,7 +139,7 @@ internal class UmbralSky {
                     withSave {
                         val k = form * (1 + 0.05f * echo)
                         scale(k, k)
-                        gateway(open, echo, false)
+                        portal(open, echo, false)
                         nodes(echo)
                     }
                 }
@@ -220,6 +228,43 @@ internal class UmbralSky {
         gleam(47.5f * cos(time * 3), 47.5f * sin(time * 3), 4.7f)
     }
 
+    // Pending requests send a wave through the gate. A measured change of
+    // connectivity opens the two halves or draws them back towards the core.
+    private fun Canvas.portal(open: Float, echo: Float, compact: Boolean) {
+        val t = (time - changedAt) / 2.35f
+        if (static || change == Signal.UNKNOWN || t !in 0f..1f) {
+            gateway(open, echo, compact)
+            return
+        }
+        val rising = change == Signal.ONLINE || change == Signal.WAKING
+        val pending = change == Signal.WAKING || change == Signal.STOPPING
+        val ink = if (change == Signal.WAKING) AMBER else if (rising) GREEN else ROSE
+        val intensity = sin(t * TAU / 2).pow(2)
+        val energy = intensity * if (pending) 0.55f else 1f
+        val edge = if (rising) 1f else -1f
+        withSave {
+            rotate(edge * energy * 16)
+            scale(1 + energy * edge * (if (rising) 0.27f else 0.48f), 1 - energy * edge * 0.1f)
+            gateway(max(open, if (rising) energy * 0.43f else 0f), echo, compact)
+        }
+        glow(0f, 0f, 66f, ink, 0.54f * intensity)
+        for (j in 0..2) {
+            val u = (t - j * 0.11f) / 0.78f
+            if (u !in 0f..1f) continue
+            val k = if (rising) u else 1f - u
+            drawCircle(0f, 0f, 8 + k * 74,
+                brush(ink, sin(u * TAU / 2) * 0.81f, if (compact) 3.6f else 0.8f))
+        }
+        for (i in 0 until if (compact) 12 else 58) {
+            val u = smooth((t - seeds[i] * 0.31f) / 0.69f)
+            val k = if (rising) u else 1 - u
+            val a = seeds[160 + i] * TAU + edge * k * 2.3f
+            val r = 4 + k * (62 + seeds[320 + i] * 20)
+            drawCircle(cos(a) * r, sin(a) * r, if (compact) 3.5f else 1.2f,
+                brush(ink, sin(u * TAU / 2)))
+        }
+    }
+
     private fun Canvas.gateway(open: Float, echo: Float, compact: Boolean) {
         val look = if (static) 0f else gazeX * 8 + sin(time * 0.81f) * 2
         val tilt = if (static) 0f else gazeY * 7 + sin(time * 1.13f) * 2
@@ -262,7 +307,7 @@ internal class UmbralSky {
                 }
             }
             translate(look, tilt)
-            val core = if (waking) AMBER else ICE
+            val core = if (waking) AMBER else if (Signal.STOPPING in signals) ROSE else ICE
             glow(0f, 0f, 20 + echo * 18, core, if (waking) 0.77f else 0.38f)
             val k = if (compact) 7f else 3.4f + echo * 2
             path.rewind()
@@ -287,16 +332,16 @@ internal class UmbralSky {
             val state = signals[i]
             val ink = when (state) {
                 Signal.ONLINE -> GREEN
-                Signal.OFFLINE -> ROSE
+                Signal.OFFLINE, Signal.STOPPING -> ROSE
                 Signal.WAKING -> AMBER
                 Signal.UNKNOWN -> 0xFF9FACC0.toInt()
             }
             val lit = state == Signal.ONLINE || state == Signal.WAKING
             if (lit) glow(px, py, size * (4 + echo), ink, 0.64f)
             drawCircle(px, py, size, brush(ink, 1f, if (lit) 0f else size * 0.42f))
-            if (state == Signal.WAKING) {
-                val u = time % 1f
-                drawCircle(px, py, size * (1.7f + 3*u), brush(AMBER, 1 - u, 0.9f))
+            if (state == Signal.WAKING || state == Signal.STOPPING) {
+                val u = if (state == Signal.WAKING) time % 1f else 1 - time % 1f
+                drawCircle(px, py, size * (1.7f + 3*u), brush(ink, 1 - u, 0.9f))
             }
         }
     }

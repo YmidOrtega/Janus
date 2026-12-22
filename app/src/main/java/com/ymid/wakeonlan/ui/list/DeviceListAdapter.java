@@ -11,7 +11,6 @@ import com.google.common.base.Strings;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -25,6 +24,16 @@ import com.ymid.wakeonlan.ui.list.viewholder.GroupHeaderViewHolder;
 import com.ymid.wakeonlan.ui.list.viewholder.ListViewType;
 
 public class DeviceListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    private static final class Group {
+        final String name;
+        final int size;
+
+        Group(String name, int size) {
+            this.name = name;
+            this.size = size;
+        }
+    }
 
     private List<Object> items = Collections.emptyList();
     private final DeviceClickedCallback deviceClickedCallback;
@@ -70,7 +79,7 @@ public class DeviceListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
         List<Object> flat = new ArrayList<>();
         for (Map.Entry<String, List<Device>> entry : grouped.entrySet()) {
-            flat.add(entry.getKey());
+            flat.add(new Group(entry.getKey(), entry.getValue().size()));
             flat.addAll(entry.getValue());
         }
         flat.addAll(ungrouped);
@@ -97,7 +106,7 @@ public class DeviceListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     public int getItemViewType(int position) {
         if (items.isEmpty()) return ListViewType.EMPTY.ordinal();
         Object item = items.get(position);
-        if (item instanceof String) return ListViewType.GROUP_HEADER.ordinal();
+        if (item instanceof Group) return ListViewType.GROUP_HEADER.ordinal();
         return ListViewType.DEVICE.ordinal();
     }
 
@@ -107,7 +116,7 @@ public class DeviceListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         Object item = items.get(position);
         if (item instanceof Device) return ((Device) item).id;
         // Negative hash so it cannot collide with positive device IDs
-        return -((long) ((String) item).hashCode() + 1);
+        return -((long) ((Group) item).name.hashCode() + 1);
     }
 
     @Override
@@ -130,7 +139,8 @@ public class DeviceListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         if (viewType == ListViewType.DEVICE.ordinal()) {
             ((DeviceItemViewHolder) viewHolder).fromDevice((Device) items.get(position), position == firstDevicePosition());
         } else if (viewType == ListViewType.GROUP_HEADER.ordinal()) {
-            ((GroupHeaderViewHolder) viewHolder).bind((String) items.get(position));
+            Group group = (Group) items.get(position);
+            ((GroupHeaderViewHolder) viewHolder).bind(group.name, group.size);
         }
     }
 }

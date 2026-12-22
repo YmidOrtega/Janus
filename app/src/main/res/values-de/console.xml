@@ -1,0 +1,8 @@
+<resources>
+    <string name="console_run">Befehl ausführen</string>
+    <string name="console_count">%1$d von %2$d online</string>
+    <string name="console_stopping">Fährt herunter</string>
+    <string name="console_stop_log">Herunterfahren angefordert</string>
+    <string name="console_online">Online</string>
+    <string name="console_stopping_count">Fahren herunter %1$d</string>
+</resources>

@@ -68,8 +68,9 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
         LauncherIconManager.ensureValidState(this);
         initializeNavigation();
         initializeShortcuts();
-        umbralFeed.observe(this, binding.umbral::showSignals);
-        binding.umbral.setOnClickListener(v -> {
+        umbralFeed.observe(this, binding.consoleHeader.umbral::showSignals);
+        umbralFeed.getTransitions().observe(this, binding.consoleHeader.umbral::react);
+        binding.consoleHeader.umbral.setOnClickListener(v -> {
             if (!getSupportFragmentManager().isStateSaved()
                     && getSupportFragmentManager().findFragmentByTag("umbral") == null) {
                 new UmbralDialog().showNow(getSupportFragmentManager(), "umbral");
@@ -80,17 +81,17 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
     }
 
     private void applyWindowInsets() {
-        int headerTop = binding.consoleHeader.getPaddingTop();
+        int headerTop = binding.consoleHeader.getRoot().getPaddingTop();
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-            binding.consoleHeader.setPadding(binding.consoleHeader.getPaddingLeft(), headerTop + bars.top,
-                    binding.consoleHeader.getPaddingRight(), binding.consoleHeader.getPaddingBottom());
+            binding.consoleHeader.getRoot().setPadding(binding.consoleHeader.getRoot().getPaddingLeft(), headerTop + bars.top,
+                    binding.consoleHeader.getRoot().getPaddingRight(), binding.consoleHeader.getRoot().getPaddingBottom());
             // While typing a command the tabs step aside so the command bar sits right on the keyboard
             boolean imeVisible = ime.bottom > bars.bottom;
-            binding.consoleTabs.setVisibility(imeVisible ? View.GONE : View.VISIBLE);
+            binding.consoleTabs.getRoot().setVisibility(imeVisible ? View.GONE : View.VISIBLE);
             binding.consoleTabsDivider.setVisibility(imeVisible ? View.GONE : View.VISIBLE);
-            binding.consoleTabs.setPadding(0, 0, 0, bars.bottom);
+            binding.consoleTabs.getRoot().setPadding(0, 0, 0, bars.bottom);
             v.setPadding(bars.left, 0, bars.right, imeVisible ? ime.bottom : 0);
             return WindowInsetsCompat.CONSUMED;
         });
@@ -99,10 +100,12 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
     private void initializeNavigation() {
         navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
 
-        binding.tabDevices.setOnClickListener(v -> navigateTo(R.id.deviceListFragment));
-        binding.tabScan.setOnClickListener(v -> navigateTo(R.id.networkScanFragment));
-        binding.tabHistory.setOnClickListener(v -> navigateTo(R.id.historyFragment));
-        binding.tabMore.setOnClickListener(this::showMoreMenu);
+        binding.consoleHeader.addDeviceButton.setOnClickListener(v ->
+                navController.navigate(R.id.MainActivity_to_AddMachineActivity));
+        binding.consoleTabs.tabDevices.setOnClickListener(v -> navigateTo(R.id.deviceListFragment));
+        binding.consoleTabs.tabScan.setOnClickListener(v -> navigateTo(R.id.networkScanFragment));
+        binding.consoleTabs.tabHistory.setOnClickListener(v -> navigateTo(R.id.historyFragment));
+        binding.consoleTabs.tabMore.setOnClickListener(this::showMoreMenu);
 
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> onDestinationChanged(destination));
         handleOpenScanRequest(getIntent());
@@ -136,14 +139,15 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
 
     private void onDestinationChanged(NavDestination destination) {
         int id = destination.getId();
-        binding.umbral.setVisibility(id == R.id.deviceListFragment ? View.VISIBLE : View.GONE);
-        binding.tabDevices.setSelected(id == R.id.deviceListFragment);
-        binding.tabScan.setSelected(id == R.id.networkScanFragment);
-        binding.tabHistory.setSelected(id == R.id.historyFragment);
-        binding.tabMore.setSelected(id == R.id.backupFragment);
+        binding.consoleHeader.addDeviceButton.setVisibility(id == R.id.deviceListFragment ? View.VISIBLE : View.GONE);
+        binding.consoleHeader.umbral.setVisibility(id == R.id.deviceListFragment ? View.VISIBLE : View.GONE);
+        binding.consoleTabs.tabDevices.setSelected(id == R.id.deviceListFragment);
+        binding.consoleTabs.tabScan.setSelected(id == R.id.networkScanFragment);
+        binding.consoleTabs.tabHistory.setSelected(id == R.id.historyFragment);
+        binding.consoleTabs.tabMore.setSelected(id == R.id.backupFragment);
 
         CharSequence title = id == R.id.deviceListFragment ? getString(R.string.app_name) : destination.getLabel();
-        binding.headerTitle.setText(title);
+        binding.consoleHeader.headerTitle.setText(title);
         setHeaderSubtitle(null);
         setHeaderCounter(null, null);
     }
@@ -175,16 +179,16 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
 
     @Override
     public void setHeaderSubtitle(@Nullable CharSequence subtitle) {
-        TextView view = binding.headerSubtitle;
+        TextView view = binding.consoleHeader.headerSubtitle;
         view.setText(subtitle);
         view.setVisibility(subtitle == null ? View.GONE : View.VISIBLE);
     }
 
     @Override
     public void setHeaderCounter(@Nullable CharSequence counter, @Nullable CharSequence caption) {
-        binding.headerCounter.setText(counter);
-        binding.headerCounterCaption.setText(caption);
-        binding.headerCounterGroup.setVisibility(counter == null ? View.GONE : View.VISIBLE);
+        binding.consoleHeader.headerCounter.setText(counter);
+        binding.consoleHeader.headerCounterCaption.setText(caption);
+        binding.consoleHeader.headerCounterGroup.setVisibility(counter == null ? View.GONE : View.VISIBLE);
     }
 
     private void initializeShortcuts() {
@@ -193,6 +197,9 @@ public class MainActivity extends AppCompatActivity implements ConsoleHeaderHost
                 .getAllAsObservable()
                 .observe(this, devices -> {
                     dynamicShortcutManager.updateShortcuts(this, devices);
+                    int count = devices == null ? 0 : devices.size();
+                    binding.consoleHeader.umbral.setContentDescription(getString(R.string.umbral_open) + ", "
+                            + getResources().getQuantityString(R.plurals.header_device_count, count, count));
                     umbralFeed.setIds(devices == null ? new int[0]
                             : devices.stream().mapToInt(device -> device.id).toArray());
                 });

@@ -1,6 +1,8 @@
 package com.ymid.wakeonlan.security;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Toast;
 
 import com.google.common.base.Strings;
@@ -36,7 +38,15 @@ public final class DeviceActionExecutor {
         if (!ShutdownModelFactory.fromDevice(device).isPresent()) {
             return false;
         }
-        ShutdownExecutor.shutdownDevice(context, device, device.shutdownOs == null ? "linux" : device.shutdownOs, new IgnoringShutdownExecutorListener());
+        int deviceId = device.id;
+        ShutdownExecutor.shutdownDevice(context, device, device.shutdownOs == null ? "linux" : device.shutdownOs,
+                new IgnoringShutdownExecutorListener() {
+                    @Override
+                    public void onCommandExecuteSuccessful() {
+                        new Handler(Looper.getMainLooper()).post(() ->
+                                DeviceStatusBoard.getInstance().markShutdownSent(deviceId));
+                    }
+                });
         ActionLogRepository.getInstance(context).log(device.name, ActionType.SHUTDOWN);
         Toast.makeText(context, context.getString(R.string.remote_shutdown_send_command, device.name), Toast.LENGTH_LONG).show();
         NotificationHelper.INSTANCE.sendShutdownSentNotification(context, device.name);

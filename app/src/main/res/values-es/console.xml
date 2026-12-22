@@ -1,0 +1,8 @@
+<resources>
+    <string name="console_run">Ejecutar comando</string>
+    <string name="console_count">%1$d de %2$d en línea</string>
+    <string name="console_stopping">Apagando</string>
+    <string name="console_stop_log">Apagado solicitado</string>
+    <string name="console_online">En línea</string>
+    <string name="console_stopping_count">Apagando %1$d</string>
+</resources>

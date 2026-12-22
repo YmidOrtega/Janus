@@ -25,13 +25,14 @@ import com.ymid.wakeonlan.persistence.models.DeviceStatus;
 public final class DeviceStatusBoard {
 
     public static final int HISTORY_SIZE = 24;
-    private static final long WAKE_WINDOW_MS = 120_000;
+    private static final long ACTION_WINDOW_MS = 120_000;
 
     private static final DeviceStatusBoard INSTANCE = new DeviceStatusBoard();
 
     private final Map<Integer, Deque<Long>> latencyHistory = new HashMap<>();
     private final Map<Integer, DeviceStatus> lastStatus = new HashMap<>();
     private final Map<Integer, Long> wakeSentAt = new HashMap<>();
+    private final Map<Integer, Long> shutdownSentAt = new HashMap<>();
     private final MutableLiveData<Long> changes = new MutableLiveData<>(0L);
 
     private DeviceStatusBoard() {
@@ -60,6 +61,7 @@ public final class DeviceStatusBoard {
                 }
             }
         } else if (status == DeviceStatus.OFFLINE) {
+            shutdownSentAt.remove(deviceId);
             latencyHistory.remove(deviceId);
         }
 
@@ -71,7 +73,17 @@ public final class DeviceStatusBoard {
 
     @MainThread
     public void markWakeSent(int deviceId) {
+        shutdownSentAt.remove(deviceId);
         wakeSentAt.put(deviceId, SystemClock.elapsedRealtime());
+        changes.setValue(SystemClock.elapsedRealtime());
+    }
+
+    @MainThread
+    public void markShutdownSent(int deviceId) {
+        wakeSentAt.remove(deviceId);
+        if (getStatus(deviceId) != DeviceStatus.OFFLINE) {
+            shutdownSentAt.put(deviceId, SystemClock.elapsedRealtime());
+        }
         changes.setValue(SystemClock.elapsedRealtime());
     }
 
@@ -87,16 +99,23 @@ public final class DeviceStatusBoard {
 
     @MainThread
     public long wakeRemainingMs(int deviceId) {
-        Long sentAt = wakeSentAt.get(deviceId);
-        if (sentAt == null) {
-            return 0;
-        }
+        return getStatus(deviceId) == DeviceStatus.ONLINE ? 0 : remainingMs(wakeSentAt, deviceId);
+    }
+
+    @MainThread
+    public long shutdownRemainingMs(int deviceId) {
+        return remainingMs(shutdownSentAt, deviceId);
+    }
+
+    private long remainingMs(Map<Integer, Long> pending, int deviceId) {
+        Long sentAt = pending.get(deviceId);
+        if (sentAt == null) return 0;
         long elapsed = SystemClock.elapsedRealtime() - sentAt;
-        if (elapsed > WAKE_WINDOW_MS) {
-            wakeSentAt.remove(deviceId);
+        if (elapsed > ACTION_WINDOW_MS) {
+            pending.remove(deviceId);
             return 0;
         }
-        return getStatus(deviceId) == DeviceStatus.ONLINE ? 0 : WAKE_WINDOW_MS - elapsed + 1;
+        return ACTION_WINDOW_MS - elapsed + 1;
     }
 
     @MainThread

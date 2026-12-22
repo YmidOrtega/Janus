@@ -24,11 +24,12 @@
             android:id="@+id/command_bar"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_margin="12dp"
+            android:layout_margin="15dp"
             android:background="@drawable/console_command_background"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="14dp">
+            android:paddingStart="14dp"
+            android:paddingEnd="0dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -37,6 +38,7 @@
                 android:importantForAccessibility="no"
                 android:text="$"
                 android:textColor="@color/ledOnlineColor"
+                android:fontFamily="@font/jetbrains_mono"
                 android:textSize="13sp"
                 tools:ignore="HardcodedText" />
 
@@ -55,28 +57,17 @@
                 android:textColor="@color/primaryTextColor"
                 android:textColorHint="@color/primaryTextColorMuted"
                 android:textCursorDrawable="@drawable/console_cursor"
+                android:fontFamily="@font/jetbrains_mono"
                 android:textSize="13sp"
-                tools:hint="encender ubuntu" />
+                android:hint="@string/command_verb_add" />
 
-            <View
-                android:layout_width="1dp"
-                android:layout_height="match_parent"
-                android:background="@color/consoleLineColor" />
-
-            <TextView
-                android:id="@+id/add_device_button"
+            <ImageButton
+                android:id="@+id/execute_command"
                 android:layout_width="48dp"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
-                android:contentDescription="@string/title_activity_add_device"
-                android:gravity="center"
-                android:text="+"
-                android:fontFamily="@font/doto_extrabold"
-                android:textAppearance="@style/TextAppearance.App.Display"
-                android:textColor="@color/ledOnlineColor"
-                android:textSize="24sp"
-                tools:ignore="HardcodedText" />
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/console_run"
+                android:src="@drawable/console_enter" />
         </LinearLayout>
     </LinearLayout>
-
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

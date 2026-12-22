@@ -72,6 +72,21 @@
         <item name="android:textAllCaps">true</item>
     </style>
 
+    <style name="Widget.App.DeviceAction" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:maxWidth">112dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">@font/jetbrains_mono_medium</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/secondaryLightColor</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:focusable">true</item>
+    </style>
+
     <!-- "› action" text buttons used in device rows -->
     <style name="Widget.App.ConsoleAction" parent="">
         <item name="android:layout_width">wrap_content</item>
@@ -200,6 +215,10 @@
         <item name="android:gravity">center</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:background">@drawable/console_tab_background</item>
+        <item name="drawableTint">@color/console_tab_text</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
         <item name="android:fontFamily">@font/jetbrains_mono</item>
         <item name="android:textSize">11.5sp</item>
         <item name="android:textColor">@color/console_tab_text</item>

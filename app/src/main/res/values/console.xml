@@ -1,0 +1,8 @@
+<resources>
+    <string name="console_run">Run command</string>
+    <string name="console_count">Online %1$d / %2$d</string>
+    <string name="console_stopping">Shutting down</string>
+    <string name="console_stop_log">Shutdown requested</string>
+    <string name="console_online">Online</string>
+    <string name="console_stopping_count">Shutdown %1$d</string>
+</resources>

@@ -11,11 +11,10 @@ your machines on, the other turns them off, and the door is your home network.
 [![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
 
 <p align="center">
-  <img src="docs/img/devices.webp" alt="Device list on an emulator: workstation and nas online at 3 ms and 0 ms with their ping history, media-server and lab-node offline with a turn on action, grouped under Home and Lab, and the command bar suggesting wake workstation" width="360" />
+  <img src="docs/img/console.webp" alt="Janus Console in Spanish with four sample computers, latency traces, power actions and the Umbral portal" width="360" />
 </p>
 
-<sub>The device list on an emulator. The two online devices answer a real ICMP ping, and the line under each
-one is its recent latency. The command bar takes typed commands like `wake workstation`.</sub>
+<sub>Console rendered by the Android tests with sample devices. The two online machines show their latest latency and recent ping history. Tap the portal next to Janus to explore their orbits.</sub>
 
 ## Waking is easy, shutting down is not
 
@@ -61,11 +60,24 @@ The app stores what it takes to log into your machines, so it treats them that w
 Firebase (Crashlytics, Analytics, Remote Config) is optional: the app builds and runs without
 `google-services.json`. Remote Config can switch background monitoring off without shipping an update.
 
+## Console
+
+Tap **+** in the header to add a device. Tap a device name to reveal its
+masked hardware address, edit action and, when configured and available,
+shutdown action. Offline devices have a **Turn on** button. The arrow beside
+the command input runs the same commands as the keyboard action.
+
 ## Umbral
 
 Tap the two arcs beside the online count on the Devices tab. Each orbiting
 point represents one saved machine. Green means online, coral means offline,
 amber pulses while a machine wakes, and gray means no status is available yet.
+After Janus sends a shutdown command, a coral pulse contracts while Janus waits
+for the device to drop offline. Pending states expire after two minutes.
+
+Both the header and the full view expand in green when a machine comes online
+and contract in coral when it goes offline. These events reflect reachability.
+A lost network connection can also make a running computer appear offline.
 
 Drag and release the portal to launch it. **Birth** replays the rose disk,
 **Cross** opens the two halves, and **0.4×** slows the animation. These
@@ -89,12 +101,14 @@ Release builds read their signing config from Gradle properties: `UPLOAD_KEYSTOR
 ## Testing
 
 ```bash
-./gradlew :app:testDebugUnitTest     # 147 JVM tests
+./gradlew :app:testDebugUnitTest     # 154 JVM tests
 ./gradlew connectedAndroidTest       # UI tests on a device or emulator
 ```
 
 The unit tests cover the magic packet, MAC, address, port and SecureOn validation, the command bar parser,
-App Actions fulfillment and the shutdown model.
+App Actions fulfillment, the shutdown model, console rows and Umbral transitions.
+The rendering tests use simulated devices. To export the power cycle frames,
+set `UMBRAL_FRAMES` to an existing output directory and run the Umbral tests.
 
 GitHub Actions builds every push. The `Jenkinsfile` runs the unit tests, builds the release bundle and
 publishes it to Google Play: `master` to beta at 20 %, `release` and `develop` to internal testing.

@@ -118,9 +118,9 @@
     <string name="notification_confirm_action_body">Toca para confirmar esta acción</string>
 
     <!-- Console UI -->
-    <string name="device_action_wake">› encender</string>
-    <string name="device_action_shutdown">› apagar (ssh)</string>
-    <string name="device_action_edit">› editar</string>
+    <string name="device_action_wake">Encender</string>
+    <string name="device_action_shutdown">Apagar</string>
+    <string name="device_action_edit">Editar</string>
     <string name="device_waking_log">» paquete enviado · esperando respuesta</string>
     <string name="device_status_short_offline">apagado</string>
     <string name="device_status_short_waking">despertando</string>

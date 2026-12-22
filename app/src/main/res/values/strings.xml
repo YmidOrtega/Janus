@@ -236,9 +236,9 @@
     <string name="device_latency_unit" translatable="false">ms</string>
     <string name="device_status_short_unknown" translatable="false">· · ·</string>
     <string name="device_list_empty_figure" translatable="false">0/0</string>
-    <string name="device_action_wake">› turn on</string>
-    <string name="device_action_shutdown">› shut down (ssh)</string>
-    <string name="device_action_edit">› edit</string>
+    <string name="device_action_wake">Turn on</string>
+    <string name="device_action_shutdown">Shut down</string>
+    <string name="device_action_edit">Edit</string>
     <string name="device_waking_log">» packet sent · waiting for reply</string>
     <string name="device_status_short_offline">offline</string>
     <string name="device_status_short_waking">waking</string>

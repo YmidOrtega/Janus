@@ -177,9 +177,9 @@
     <string name="notification_confirm_action_body">Tippen, um diese Aktion zu bestätigen</string>
 
     <!-- Console UI -->
-    <string name="device_action_wake">› einschalten</string>
-    <string name="device_action_shutdown">› herunterfahren (ssh)</string>
-    <string name="device_action_edit">› bearbeiten</string>
+    <string name="device_action_wake">Einschalten</string>
+    <string name="device_action_shutdown">Herunterfahren</string>
+    <string name="device_action_edit">Bearbeiten</string>
     <string name="device_waking_log">» Paket gesendet · warte auf Antwort</string>
     <string name="device_status_short_offline">aus</string>
     <string name="device_status_short_waking">weckt</string>

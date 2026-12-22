@@ -12,6 +12,9 @@ import android.view.MotionEvent
 import android.view.View
 import kotlin.math.min
 
+/** Only a direction and a monotonic timestamp cross into the visual layer. */
+data class Transition(val signal: Signal, val startedAt: Long)
+
 class UmbralView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : View(context, attrs) {
@@ -72,8 +75,14 @@ class UmbralView @JvmOverloads constructor(
 
     fun showSignals(signals: List<Signal>) {
         if (sky.signals == signals) return
-        if (sky.signals.isNotEmpty()) sky.pulse = sky.time
         sky.signals = signals
+        invalidate()
+    }
+
+    fun react(change: Transition) {
+        // Returning to a screen must not replay an old power action.
+        if (sky.static || SystemClock.elapsedRealtime() - change.startedAt > 3000L) return
+        sky.react(change.signal, compact)
         invalidate()
     }
 

@@ -43,7 +43,9 @@ class UmbralDialog : DialogFragment(R.layout.dialog_umbral) {
         ui.slow.setOnClickListener {
             ui.slow.setText(if (ui.sky.toggleSlow()) R.string.umbral_normal else R.string.umbral_slow)
         }
-        (requireActivity() as MainActivity).umbralFeed.observe(viewLifecycleOwner) { signals ->
+        val feed = (requireActivity() as MainActivity).umbralFeed
+        feed.transitions.observe(viewLifecycleOwner, ui.sky::react)
+        feed.observe(viewLifecycleOwner) { signals ->
             ui.renderSignals(signals)
         }
     }
@@ -69,5 +71,9 @@ internal fun DialogUmbralBinding.renderSignals(signals: List<Signal>) {
     item(Signal.WAKING, R.string.umbral_waking, 0xFFFFCD73.toInt())
     legend.append("   ")
     item(Signal.UNKNOWN, R.string.umbral_unknown, 0xFFACB9CC.toInt())
+    if (Signal.STOPPING in signals) {
+        legend.append("\n")
+        item(Signal.STOPPING, R.string.console_stopping_count, 0xFFFF8BA1.toInt())
+    }
     summary.text = legend
 }

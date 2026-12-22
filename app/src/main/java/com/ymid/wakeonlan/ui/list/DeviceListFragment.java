@@ -3,6 +3,9 @@ package com.ymid.wakeonlan.ui.list;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +17,7 @@ import android.widget.ArrayAdapter;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -29,6 +33,9 @@ import com.ymid.wakeonlan.rating.RatingHelper;
 import com.ymid.wakeonlan.security.AuthenticatedDeviceActionActivity;
 import com.ymid.wakeonlan.shutdown.ShutdownModelFactory;
 import com.ymid.wakeonlan.ui.ConsoleHeaderHost;
+import com.ymid.wakeonlan.ui.MainActivity;
+import com.ymid.wakeonlan.ui.list.viewholder.DeviceItemViewHolder;
+import com.ymid.wakeonlan.ui.list.viewholder.ListViewType;
 import com.ymid.wakeonlan.ui.list.layoutmanager.GridLayoutManagerWrapper;
 import com.ymid.wakeonlan.ui.list.layoutmanager.LinearLayoutManagerWrapper;
 import com.ymid.wakeonlan.ui.list.status.DeviceStatusBoard;
@@ -51,7 +58,7 @@ public class DeviceListFragment extends Fragment {
                              Bundle savedInstanceState) {
 
         binding = FragmentListDevicesBinding.inflate(inflater, container, false);
-        binding.addDeviceButton.setOnClickListener(view -> openAddDevice());
+        binding.executeCommand.setOnClickListener(view -> runCommand(binding.commandInput.getText().toString()));
         return binding.getRoot();
     }
 
@@ -87,6 +94,16 @@ public class DeviceListFragment extends Fragment {
                     updateCommandSuggestions();
                     updateHeader();
                 });
+        // Pending actions can begin or expire between two list checks.
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) requireActivity()).getUmbralFeed().observe(getViewLifecycleOwner(), states -> {
+                RecyclerView list = binding.machineList;
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    RecyclerView.ViewHolder row = list.getChildViewHolder(list.getChildAt(i));
+                    if (row instanceof DeviceItemViewHolder) ((DeviceItemViewHolder) row).refreshFromBoard();
+                }
+            });
+        }
         DeviceStatusBoard.getInstance().getChanges()
                 .observe(getViewLifecycleOwner(), change -> updateHeader());
     }
@@ -98,19 +115,21 @@ public class DeviceListFragment extends Fragment {
         ConsoleHeaderHost host = (ConsoleHeaderHost) getActivity();
         String subnet = LocalSubnet.describe(requireContext());
         String network = subnet == null ? getString(R.string.header_no_network) : getString(R.string.header_network, subnet);
-        String count = getResources().getQuantityString(R.plurals.header_device_count, devices.size(), devices.size());
-        host.setHeaderSubtitle(network + " · " + count);
-
-        if (devices.isEmpty()) {
-            host.setHeaderCounter(null, null);
-            return;
-        }
         List<Integer> ids = new ArrayList<>();
         for (Device device : devices) {
             ids.add(device.id);
         }
         int online = DeviceStatusBoard.getInstance().countOnline(ids);
-        host.setHeaderCounter(online + "/" + devices.size(), getString(R.string.header_online_label));
+        host.setHeaderSubtitle(formatSummary(requireContext(), online, devices.size(), network));
+        host.setHeaderCounter(null, null);
+    }
+
+    static CharSequence formatSummary(Context context, int online, int total, String network) {
+        String count = context.getString(R.string.console_count, online, total);
+        SpannableString subtitle = new SpannableString(count + " · " + network);
+        subtitle.setSpan(new ForegroundColorSpan(context.getColor(R.color.secondaryLightColor)),
+                0, count.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return subtitle;
     }
 
     private void initializeCommandBar() {
@@ -220,7 +239,14 @@ public class DeviceListFragment extends Fragment {
     @NonNull
     private RecyclerView.LayoutManager getLayoutManager() {
         if (getResources().getBoolean(R.bool.isTablet)) {
-            return new GridLayoutManagerWrapper(getContext(), 2);
+            GridLayoutManager grid = new GridLayoutManagerWrapper(getContext(), 2);
+            grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+                @Override
+                public int getSpanSize(int position) {
+                    return deviceListAdapter.getItemViewType(position) == ListViewType.DEVICE.ordinal() ? 1 : 2;
+                }
+            });
+            return grid;
         } else {
             return new LinearLayoutManagerWrapper(getContext());
         }

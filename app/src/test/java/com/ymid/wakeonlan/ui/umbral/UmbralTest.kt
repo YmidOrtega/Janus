@@ -123,4 +123,102 @@ class UmbralTest {
         assertEquals(0.02f, view.sky.time - before, 0.001f)
         assertEquals(states, view.sky.signals)
     }
+
+    @Test fun realTransitionsAreDistinctFromDiscoveryReorderingAndTimeouts() {
+        val board = DeviceStatusBoard.getInstance()
+        val feed = UmbralFeed()
+        val transitions = mutableListOf<Signal>()
+        val obs = Observer<List<Signal>> {}
+        val effects = Observer<Transition> { transitions.add(it.signal) }
+        // The board is process-scoped, including when Robolectric reuses its sandbox.
+        for (id in intArrayOf(3, 4)) {
+            board.record(id, DeviceStatusSnapshot(DeviceStatus.UNKNOWN, null))
+        }
+        feed.setIds(intArrayOf(3, 4))
+        feed.observeForever(obs)
+        feed.transitions.observeForever(effects)
+        fun record(id: Int, state: DeviceStatus) {
+            board.record(id, DeviceStatusSnapshot(state, null))
+        }
+        try {
+            record(3, DeviceStatus.OFFLINE)
+            record(4, DeviceStatus.ONLINE)
+            feed.setIds(intArrayOf(4, 3))
+            assertEquals(emptyList<Signal>(), transitions)
+            board.markWakeSent(3)
+            record(3, DeviceStatus.OFFLINE)
+            record(3, DeviceStatus.ONLINE)
+            record(3, DeviceStatus.ONLINE)
+            board.markShutdownSent(3)
+            record(3, DeviceStatus.ONLINE)
+            assertEquals(Signal.STOPPING, feed.value!![1])
+            record(3, DeviceStatus.OFFLINE)
+            assertEquals(listOf(Signal.WAKING, Signal.ONLINE, Signal.STOPPING, Signal.OFFLINE), transitions)
+            transitions.clear()
+            board.markShutdownSent(4)
+            shadowOf(Looper.getMainLooper()).idleFor(121, TimeUnit.SECONDS)
+            assertEquals(Signal.ONLINE, feed.value!![0])
+            assertEquals(listOf(Signal.STOPPING), transitions)
+            record(4, DeviceStatus.OFFLINE)
+            record(4, DeviceStatus.ONLINE)
+            assertEquals(listOf(Signal.STOPPING, Signal.OFFLINE, Signal.ONLINE), transitions)
+        } finally {
+            feed.removeObserver(obs)
+            feed.transitions.removeObserver(effects)
+        }
+    }
+
+    @Test fun thePortalExpandsAndContractsOnBothSurfaces() {
+        fun frame(state: Signal, compact: Boolean, static: Boolean): Bitmap {
+            val sky = UmbralSky()
+            sky.time = 4f
+            sky.static = static
+            sky.react(state, compact)
+            sky.time += 1.1f
+            val side = if (compact) 96 else 560
+            val pixels = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            sky.draw(Canvas(pixels), side, side, compact)
+            if (!compact && !static) System.getenv("CAOS_CAPTURAS")?.let {
+                File(it, "janus-$state.png").outputStream().use { output ->
+                    pixels.compress(Bitmap.CompressFormat.PNG, 100, output)
+                }
+            }
+            return pixels
+        }
+        for (compact in listOf(true, false)) {
+            assertFalse(frame(Signal.ONLINE, compact, false).sameAs(frame(Signal.OFFLINE, compact, false)))
+            assertTrue(frame(Signal.ONLINE, compact, true).sameAs(frame(Signal.OFFLINE, compact, true)))
+        }
+    }
+
+    /** Optional frame export uses the same clock, drawing code and signals as the app. */
+    @Test fun powerCycleReturnsToIdle() {
+        val sky = UmbralSky()
+        val directory = System.getenv("UMBRAL_FRAMES")
+        val pixels = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(pixels)
+        for (frame in 0 until 240) {
+            val state = when (frame) {
+                0 -> Signal.OFFLINE
+                45 -> Signal.WAKING
+                85 -> Signal.ONLINE
+                145 -> Signal.STOPPING
+                185 -> Signal.OFFLINE
+                else -> null
+            }
+            if (state != null) {
+                sky.signals = listOf(state, Signal.OFFLINE, Signal.UNKNOWN)
+                if (frame > 0) sky.react(state, false)
+            }
+            sky.advance(0.05f)
+            if (directory != null) {
+                sky.draw(canvas, pixels.width, pixels.height, false)
+                File(directory, frame.toString().padStart(3, '0') + ".png").outputStream().use {
+                    pixels.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+        }
+        assertEquals(Signal.OFFLINE, sky.signals.first())
+        assertEquals(12f, sky.time, 0.01f)
+    }
 }

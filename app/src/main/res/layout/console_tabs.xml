@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/console_tabs"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tab_devices"
+        style="@style/Widget.App.ConsoleTab"
+        app:drawableTopCompat="@drawable/console_monitor"
+        android:text="@string/tab_devices" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tab_scan"
+        style="@style/Widget.App.ConsoleTab"
+        app:drawableTopCompat="@drawable/ic_search_network"
+        android:text="@string/tab_scan" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tab_history"
+        style="@style/Widget.App.ConsoleTab"
+        app:drawableTopCompat="@drawable/ic_history"
+        android:text="@string/tab_history" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tab_more"
+        style="@style/Widget.App.ConsoleTab"
+        app:drawableTopCompat="@drawable/console_more"
+        android:text="@string/tab_more" />
+</LinearLayout>

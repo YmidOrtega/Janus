@@ -1,9 +1,13 @@
 package com.ymid.wakeonlan.ui.list.viewholder;
 
 import android.view.View;
-import android.view.animation.Animation;
-import android.view.animation.AlphaAnimation;
+import android.provider.Settings;
+import android.transition.AutoTransition;
+import android.transition.TransitionManager;
+import android.view.ViewGroup;
 import android.widget.TextView;
+
+import java.util.List;
 
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
@@ -28,14 +32,17 @@ import com.ymid.wakeonlan.ui.list.status.pool.StatusTesterPool;
 
 public class DeviceItemViewHolder extends RecyclerView.ViewHolder {
 
-    private enum RowState { UNKNOWN, ONLINE, OFFLINE, WAKING }
+    private enum RowState { UNKNOWN, ONLINE, OFFLINE, WAKING, STOPPING }
 
+    private final View summary;
+    private final View details;
+    private final View latencyGroup;
+    private final TextView stateLabel;
     private final View deviceStatus;
     private final TextView deviceName;
     private final ObfuscatedTextView deviceMacAddress;
     private final TextView deviceIp;
     private final TextView deviceStatusDetails;
-    private final TextView deviceLatencyUnit;
     private final SparklineView latencySparkline;
     private final TextView wakeLog;
 
@@ -53,12 +60,22 @@ public class DeviceItemViewHolder extends RecyclerView.ViewHolder {
 
     public DeviceItemViewHolder(View view, DeviceClickedCallback deviceClickedCallback, StatusTesterPool statusTesterPool) {
         super(view);
+        summary = view.findViewById(R.id.device_summary);
+        details = view.findViewById(R.id.device_details);
+        latencyGroup = view.findViewById(R.id.latency_group);
+        stateLabel = view.findViewById(R.id.device_state_label);
+        summary.setOnClickListener(v -> {
+            if (Settings.Global.getFloat(v.getContext().getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f) {
+                TransitionManager.beginDelayedTransition((ViewGroup) itemView, new AutoTransition().setDuration(95));
+            }
+            setExpanded(details.getVisibility() != View.VISIBLE);
+        });
         deviceStatus = view.findViewById(R.id.device_status);
         deviceName = view.findViewById(R.id.device_name);
         deviceMacAddress = view.findViewById(R.id.device_mac);
         deviceIp = view.findViewById(R.id.device_ip);
         deviceStatusDetails = view.findViewById(R.id.device_status_details);
-        deviceLatencyUnit = view.findViewById(R.id.device_latency_unit);
         latencySparkline = view.findViewById(R.id.device_latency_sparkline);
         wakeLog = view.findViewById(R.id.device_wake_log);
 
@@ -70,19 +87,32 @@ public class DeviceItemViewHolder extends RecyclerView.ViewHolder {
     }
 
     public synchronized void fromDevice(Device device, boolean drivesLauncherIcon) {
+        if (this.device == null || this.device.id != device.id) {
+            TransitionManager.endTransitions((ViewGroup) itemView);
+            setExpanded(false);
+        }
         this.device = device;
         this.drivesLauncherIcon = drivesLauncherIcon;
 
         deviceName.setText(device.name);
         deviceMacAddress.setObfuscatedText(device.macAddress);
         // Without a status IP there is no meaningful address to show; the broadcast address would mislead
-        deviceIp.setText(device.statusIp);
-        deviceIp.setVisibility(Strings.isNullOrEmpty(device.statusIp) ? View.GONE : View.VISIBLE);
+        if (Strings.isNullOrEmpty(device.statusIp)) {
+            deviceIp.setText(R.string.device_status_short_unknown);
+        } else {
+            deviceIp.setText(device.statusIp);
+        }
 
         setOnClickHandler(device);
         setOnEditClickHandler(device);
         setShutdownClickHandler(device);
         startDeviceStatusQuery(device);
+    }
+
+    private void setExpanded(boolean expanded) {
+        details.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        deviceName.setMaxLines(expanded ? Integer.MAX_VALUE : 1);
+        deviceIp.setMaxLines(expanded ? Integer.MAX_VALUE : 1);
     }
 
     public void setOnClickHandler(Device device) {
@@ -111,7 +141,7 @@ public class DeviceItemViewHolder extends RecyclerView.ViewHolder {
 
     public void startDeviceStatusQuery(Device device) {
         shownState = null;
-        render(statusBoard.isWaking(device.id) ? RowState.WAKING : RowState.UNKNOWN, null);
+        refreshFromBoard();
 
         final int deviceId = device.id;
         statusTesterPool.schedule(device, new DeviceStatusListener() {
@@ -136,16 +166,27 @@ public class DeviceItemViewHolder extends RecyclerView.ViewHolder {
             }
 
             DeviceStatus status = statusSnapshot.getStatus();
-            if (status == DeviceStatus.ONLINE) {
-                updateLauncherIconIfNeeded(true);
-                render(RowState.ONLINE, statusSnapshot.getLatencyMs());
-            } else if (status == DeviceStatus.OFFLINE) {
-                updateLauncherIconIfNeeded(false);
-                render(statusBoard.isWaking(deviceId) ? RowState.WAKING : RowState.OFFLINE, null);
-            } else {
-                render(RowState.UNKNOWN, null);
-            }
+            if (status != DeviceStatus.UNKNOWN) updateLauncherIconIfNeeded(status == DeviceStatus.ONLINE);
+            render(currentState(), statusSnapshot.getLatencyMs());
         });
+    }
+
+    private RowState currentState() {
+        if (statusBoard.isWaking(device.id)) return RowState.WAKING;
+        if (statusBoard.shutdownRemainingMs(device.id) > 0) return RowState.STOPPING;
+        switch (statusBoard.getStatus(device.id)) {
+            case ONLINE: return RowState.ONLINE;
+            case OFFLINE: return RowState.OFFLINE;
+            default: return RowState.UNKNOWN;
+        }
+    }
+
+    public void refreshFromBoard() {
+        if (device == null) return;
+        RowState state = currentState();
+        if (state == shownState) return;
+        List<Long> history = statusBoard.getLatencyHistory(device.id);
+        render(state, history.isEmpty() ? null : history.get(history.size() - 1));
     }
 
     private void render(RowState state, Long latencyMs) {
@@ -158,58 +199,44 @@ public class DeviceItemViewHolder extends RecyclerView.ViewHolder {
         }
         shownState = state;
 
-        int figureColor;
-        int ledDrawable;
+        int led;
+        int label;
         switch (state) {
             case ONLINE:
-                ledDrawable = R.drawable.device_status_online;
-                figureColor = R.color.ledOnlineColor;
+                led = R.drawable.device_status_online;
+                label = R.string.console_online;
                 break;
             case OFFLINE:
-                ledDrawable = R.drawable.device_status_offline;
-                figureColor = R.color.ledOfflineColor;
-                deviceStatusDetails.setText(R.string.device_status_short_offline);
+                led = R.drawable.device_status_offline;
+                label = R.string.device_status_short_offline;
                 break;
             case WAKING:
-                ledDrawable = R.drawable.device_status_waking;
-                figureColor = R.color.ledWakingColor;
-                deviceStatusDetails.setText(R.string.device_status_short_waking);
+                led = R.drawable.device_status_waking;
+                label = R.string.device_status_short_waking;
+                break;
+            case STOPPING:
+                led = R.drawable.device_status_offline;
+                label = R.string.console_stopping;
                 break;
             default:
-                ledDrawable = R.drawable.device_status_unknown;
-                figureColor = R.color.primaryTextColorMuted;
-                deviceStatusDetails.setText(R.string.device_status_short_unknown);
-                break;
+                led = R.drawable.device_status_unknown;
+                label = R.string.execution_error_unknown;
         }
-
-        deviceStatus.setBackground(AppCompatResources.getDrawable(itemView.getContext(), ledDrawable));
-        deviceStatusDetails.setTextColor(ContextCompat.getColor(itemView.getContext(), figureColor));
-        // Figures read large; status words stay smaller so they don't shout
-        deviceStatusDetails.setTextSize(state == RowState.ONLINE ? 22 : 15);
-        deviceLatencyUnit.setVisibility(state == RowState.ONLINE ? View.VISIBLE : View.GONE);
-
-        latencySparkline.setColor(ContextCompat.getColor(itemView.getContext(),
-                state == RowState.ONLINE ? R.color.ledOnlineColor : R.color.primaryTextColorMuted));
-        if (state != RowState.ONLINE) {
-            latencySparkline.setValues(statusBoard.getLatencyHistory(device.id));
-        }
-
-        // Offer only the actions that make sense for the current state
-        boolean waking = state == RowState.WAKING;
+        deviceStatus.setBackground(AppCompatResources.getDrawable(itemView.getContext(), led));
+        stateLabel.setText(label);
+        summary.setContentDescription(device.name + ", " + itemView.getContext().getString(label)
+                + (Strings.isNullOrEmpty(device.statusIp) ? "" : ", " + device.statusIp));
+        latencySparkline.setColor(ContextCompat.getColor(itemView.getContext(), R.color.ledOnlineColor));
+        latencyGroup.setVisibility(state == RowState.ONLINE ? View.VISIBLE : View.GONE);
         sendWolButton.setVisibility(state == RowState.OFFLINE || state == RowState.UNKNOWN ? View.VISIBLE : View.GONE);
-        shutdownButton.setVisibility(shutdownAvailable && (state == RowState.ONLINE || state == RowState.UNKNOWN) ? View.VISIBLE : View.GONE);
-        editButton.setVisibility(waking ? View.GONE : View.VISIBLE);
-        wakeLog.setVisibility(waking ? View.VISIBLE : View.GONE);
-
-        if (waking) {
-            AlphaAnimation blink = new AlphaAnimation(1f, 0.2f);
-            blink.setDuration(450);
-            blink.setRepeatMode(Animation.REVERSE);
-            blink.setRepeatCount(Animation.INFINITE);
-            deviceStatus.startAnimation(blink);
-        } else {
-            deviceStatus.clearAnimation();
-        }
+        shutdownButton.setVisibility(shutdownAvailable && (state == RowState.ONLINE || state == RowState.UNKNOWN)
+                ? View.VISIBLE : View.GONE);
+        boolean pending = state == RowState.WAKING || state == RowState.STOPPING;
+        editButton.setVisibility(state == RowState.WAKING ? View.GONE : View.VISIBLE);
+        wakeLog.setVisibility(pending ? View.VISIBLE : View.GONE);
+        wakeLog.setText(state == RowState.STOPPING ? R.string.console_stop_log : R.string.device_waking_log);
+        wakeLog.setTextColor(ContextCompat.getColor(itemView.getContext(),
+                state == RowState.STOPPING ? R.color.ledOfflineColor : R.color.ledWakingColor));
     }
 
     private void updateLauncherIconIfNeeded(boolean online) {
