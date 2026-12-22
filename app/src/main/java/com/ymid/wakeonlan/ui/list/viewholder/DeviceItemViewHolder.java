@@ -220,7 +220,7 @@ public class DeviceItemViewHolder extends RecyclerView.ViewHolder {
                 break;
             default:
                 led = R.drawable.device_status_unknown;
-                label = R.string.execution_error_unknown;
+                label = R.string.console_unknown;
         }
         deviceStatus.setBackground(AppCompatResources.getDrawable(itemView.getContext(), led));
         stateLabel.setText(label);

@@ -5,4 +5,5 @@
     <string name="console_stop_log">Shutdown requested</string>
     <string name="console_online">Online</string>
     <string name="console_stopping_count">Shutdown %1$d</string>
+    <string name="console_unknown">Unknown</string>
 </resources>
