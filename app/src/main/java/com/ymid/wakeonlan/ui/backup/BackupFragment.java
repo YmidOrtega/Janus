@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.ymid.wakeonlan.R;
+import com.ymid.wakeonlan.security.UserGate;
 import com.ymid.wakeonlan.databinding.FragmentBackupBinding;
 
 public class BackupFragment extends Fragment {
@@ -55,7 +56,10 @@ public class BackupFragment extends Fragment {
                         new boolean[]{false},
                         (dialog, which, isChecked) -> includePasswords[0] = isChecked)
                 .setPositiveButton(R.string.backup_button_export,
-                        (dialog, which) -> dataExporter.exportDevices(includePasswords[0]))
+                        (dialog, which) -> UserGate.ask(requireActivity(),
+                                getString(R.string.auth_export_subtitle), null,
+                                signature -> dataExporter.exportDevices(includePasswords[0]), () -> {
+                                }))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }

@@ -239,6 +239,10 @@
     <string name="pref_require_auth_summary">PIN oder Biometrie zum Wecken verlangen. Herunterfahren fragt immer nach</string>
     <string name="pref_trusted_ssids_summary">WLANs auswählen, in denen ohne Nachfrage geweckt werden darf</string>
     <string name="auth_test_connection_subtitle">SSH-Schlüssel entsperren, um die Verbindung zu testen</string>
+    <string name="auth_export_subtitle">Authentifizieren, um Geräte zu exportieren</string>
+    <string name="auth_import_subtitle">Authentifizieren, um Geräte zu ersetzen</string>
+    <string name="backup_import_confirm_title">Alle Geräte ersetzen?</string>
+    <string name="backup_import_confirm_message">Aktuelle Geräte: %1$d. Geräte in der Sicherung: %2$d.\n\nDie aktuellen Geräte und ihre SSH-Schlüssel werden gelöscht.</string>
     <string name="ssh_key_old_hint">Dieser Schlüssel ist noch nicht an Ihren Fingerabdruck gebunden. Erzeugen Sie einen neuen und ersetzen Sie die Zeile in ~/.ssh/authorized_keys.</string>
     <string name="ssh_key_needs_command">Geben Sie unten den Befehl ein, um die Zeile für Ihr Gerät zu erhalten</string>
     <string name="ssh_key_needs_screen_lock">Richten Sie vor dem Erstellen eines SSH-Schlüssels eine Displaysperre ein</string>

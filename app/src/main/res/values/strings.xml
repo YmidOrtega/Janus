@@ -297,6 +297,10 @@
 
     <!-- SSH identity, keys and confirmation -->
     <string name="auth_test_connection_subtitle">Unlock the SSH key to test the connection</string>
+    <string name="auth_export_subtitle">Authenticate to export your devices</string>
+    <string name="auth_import_subtitle">Authenticate to replace your devices</string>
+    <string name="backup_import_confirm_title">Replace all devices?</string>
+    <string name="backup_import_confirm_message">Current devices: %1$d. Devices in the backup: %2$d.\n\nThe current ones and their SSH keys will be deleted.</string>
     <string name="ssh_key_old_hint">This key was created before Janus tied keys to your fingerprint. Generate a new one and replace its line in ~/.ssh/authorized_keys.</string>
     <string name="ssh_key_needs_command">Write the shutdown command below to get the line for your device</string>
     <string name="ssh_key_needs_screen_lock">Set up a screen lock before creating an SSH key</string>
