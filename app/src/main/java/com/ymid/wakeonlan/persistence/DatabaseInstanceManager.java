@@ -29,12 +29,12 @@ public class DatabaseInstanceManager {
         if (INSTANCE == null) {
             System.loadLibrary("sqlcipher");
 
-            migrateToEncryptedIfNeeded(context);
+            DatabaseKeyManager keys = new DatabaseKeyManager(context);
+            migrateToEncryptedIfNeeded(context, keys);
 
-            String passphrase = DatabaseKeyManager.getOrCreatePassphrase(context);
-            byte[] passphraseBytes = passphrase.getBytes();
+            byte[] key = RawKeyMigration.run(keys, context.getDatabasePath(DB_NAME));
 
-            SupportOpenHelperFactory factory = new SupportOpenHelperFactory(passphraseBytes);
+            SupportOpenHelperFactory factory = new SupportOpenHelperFactory(key);
 
             INSTANCE = Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, DB_NAME)
                     .openHelperFactory(factory)
@@ -52,7 +52,7 @@ public class DatabaseInstanceManager {
         return INSTANCE;
     }
 
-    private static void migrateToEncryptedIfNeeded(Context context) {
+    private static void migrateToEncryptedIfNeeded(Context context, DatabaseKeyManager keys) {
         File dbFile = context.getDatabasePath(DB_NAME);
         File tempFile = new File(dbFile.getParent(), DB_NAME + "_temp_encrypted");
         File backupFile = new File(dbFile.getParent(), DB_NAME + "_plaintext_backup");
@@ -69,7 +69,7 @@ public class DatabaseInstanceManager {
 
         Log.i(TAG, "Plaintext database detected, encrypting...");
         try {
-            String passphrase = DatabaseKeyManager.getOrCreatePassphrase(context);
+            String passphrase = keys.getOrCreatePassphrase();
             deleteIfExists(tempFile);
 
             SQLiteDatabase plainDb = SQLiteDatabase.openOrCreateDatabase(
@@ -79,6 +79,7 @@ public class DatabaseInstanceManager {
                         "ATTACH DATABASE '%s' AS encrypted KEY '%s'",
                         tempFile.getAbsolutePath(), passphrase));
                 plainDb.execSQL("SELECT sqlcipher_export('encrypted')");
+                plainDb.execSQL("PRAGMA encrypted.user_version = " + plainDb.getVersion());
                 plainDb.execSQL("DETACH DATABASE encrypted");
             } finally {
                 plainDb.close();
