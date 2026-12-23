@@ -30,7 +30,7 @@ public class WakeDeviceActivity extends AppCompatActivity {
                 return;
             }
 
-            AuthenticatedDeviceActionActivity.startWake(this, machineId);
+            AuthenticatedDeviceActionActivity.startWake(this, machineId, true);
         }
     }
 

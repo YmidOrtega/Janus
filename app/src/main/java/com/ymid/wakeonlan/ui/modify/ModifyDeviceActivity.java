@@ -7,6 +7,13 @@ import android.content.Context;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.Log;
+import android.view.WindowManager;
+import java.security.GeneralSecurityException;
+import java.security.Signature;
+import java.util.Objects;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
@@ -50,11 +57,13 @@ import com.ymid.wakeonlan.databinding.ActivityModifyDeviceBinding;
 import com.ymid.wakeonlan.persistence.models.Device;
 import com.ymid.wakeonlan.persistence.repository.DeviceRepository;
 import com.ymid.wakeonlan.security.SshKeyManager;
+import com.ymid.wakeonlan.security.TofuHostKeyVerifier;
+import com.ymid.wakeonlan.security.UserGate;
 import com.ymid.wakeonlan.shutdown.ShutdownModel;
 import com.ymid.wakeonlan.shutdown.exception.CommandExecuteException;
-import com.ymid.wakeonlan.shutdown.exception.SshHostKeyMismatchException;
+import com.ymid.wakeonlan.shutdown.exception.HostKeyRejectedException;
 import com.ymid.wakeonlan.shutdown.listener.ShutdownExecutorListener;
-import com.ymid.wakeonlan.shutdown.test.ShutdownCommandTester;
+import com.ymid.wakeonlan.shutdown.ShutdownExecutor;
 import com.ymid.wakeonlan.ui.ConsoleTypeface;
 import com.ymid.wakeonlan.ui.ObfuscatedEditText;
 import com.ymid.wakeonlan.ui.modify.watcher.autocomplete.MacAddressAutocomplete;
@@ -98,11 +107,14 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
     protected TextView deviceSshOsSuggestion;
     protected Button sshTestShutdownButton;
     protected String sshKeyAlias;
-
+    /** Created in this screen; deleted on exit unless the device was saved with it. */
+    private String unsavedKeyAlias;
+    private static final String STATE_KEY_ALIAS = "sshKeyAlias";
+    private static final String STATE_UNSAVED_KEY_ALIAS = "unsavedKeyAlias";
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         binding = ActivityModifyDeviceBinding.inflate(getLayoutInflater());
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -241,6 +253,23 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
                 R.string.add_device_error_ssh_password_empty, passwordAuthRequiredSupplier));
         deviceSshCommandInput.addTextChangedListener(new ConditionalInputNotEmptyValidator(deviceSshCommandInput,
                 R.string.add_device_error_ssh_command_empty, remoteShutdownEnabledSupplier));
+        // The command is part of the authorized_keys line
+        deviceSshCommandInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (isSshKeyAuthSelected()) {
+                    updateSshPublicKeyUi();
+                }
+            }
+        });
     }
 
     protected boolean assertInputsNotEmptyAndValid() {
@@ -305,7 +334,11 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
     protected void checkAndPersistDevice() {
         triggerValidators();
         if (assertInputsNotEmptyAndValid()) {
-            persistDevice(buildDeviceFromInputs());
+            Device device = buildDeviceFromInputs();
+            persistDevice(device);
+            if (Objects.equals(unsavedKeyAlias, device.sshKeyAlias)) {
+                unsavedKeyAlias = null;
+            }
             finish();
         } else {
             Toast.makeText(this, R.string.add_device_error_save_clicked, Toast.LENGTH_LONG).show();
@@ -359,9 +392,47 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
         updateSshAuthUi();
     }
 
+    private void discardUnsavedKey() {
+        if (unsavedKeyAlias != null) {
+            SshKeyManager.deleteKeyPair(unsavedKeyAlias);
+            unsavedKeyAlias = null;
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_KEY_ALIAS, sshKeyAlias);
+        outState.putString(STATE_UNSAVED_KEY_ALIAS, unsavedKeyAlias);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        sshKeyAlias = savedInstanceState.getString(STATE_KEY_ALIAS);
+        unsavedKeyAlias = savedInstanceState.getString(STATE_UNSAVED_KEY_ALIAS);
+        updateSshAuthUi();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing()) {
+            discardUnsavedKey();
+        }
+        super.onDestroy();
+    }
+
     private void setSshKeyButtonListeners() {
         generateSshKeyButton.setOnClickListener(v -> {
-            sshKeyAlias = SshKeyManager.generateKeyPair();
+            try {
+                String alias = SshKeyManager.generateKeyPair();
+                discardUnsavedKey();
+                sshKeyAlias = alias;
+                unsavedKeyAlias = alias;
+            } catch (GeneralSecurityException | RuntimeException e) {
+                Log.e(getClass().getSimpleName(), "Unable to create the SSH key", e);
+                Toast.makeText(this, R.string.ssh_key_needs_screen_lock, Toast.LENGTH_LONG).show();
+            }
             updateSshPublicKeyUi();
         });
 
@@ -385,17 +456,19 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
     }
 
     protected void updateSshPublicKeyUi() {
-        String publicKey = null;
-        if (isSshKeyAuthSelected() && !Strings.isNullOrEmpty(sshKeyAlias)) {
-            publicKey = SshKeyManager.getOpenSshPublicKey(sshKeyAlias);
-        }
+        boolean hasKey = isSshKeyAuthSelected() && !Strings.isNullOrEmpty(sshKeyAlias);
+        String publicKey = hasKey ? SshKeyManager.getOpenSshPublicKey(sshKeyAlias) : null;
+        String line = publicKey == null ? null : SshKeyManager.authorizedKeysLine(publicKey, getDeviceSshCommand());
 
-        boolean showPublicKey = !Strings.isNullOrEmpty(publicKey);
-        sshPublicKeyTitle.setVisibility(showPublicKey ? View.VISIBLE : View.GONE);
-        sshPublicKeyHint.setVisibility(showPublicKey ? View.VISIBLE : View.GONE);
-        sshPublicKeyText.setVisibility(showPublicKey ? View.VISIBLE : View.GONE);
-        copySshKeyButton.setVisibility(showPublicKey ? View.VISIBLE : View.GONE);
-        sshPublicKeyText.setText(Strings.nullToEmpty(publicKey));
+        sshPublicKeyTitle.setVisibility(publicKey != null ? View.VISIBLE : View.GONE);
+        sshPublicKeyHint.setVisibility(publicKey != null ? View.VISIBLE : View.GONE);
+        sshPublicKeyText.setVisibility(line != null ? View.VISIBLE : View.GONE);
+        copySshKeyButton.setVisibility(line != null ? View.VISIBLE : View.GONE);
+        if (publicKey != null) {
+            sshPublicKeyHint.setText(line == null ? R.string.ssh_key_needs_command
+                    : SshKeyManager.requiresUser(sshKeyAlias) ? R.string.ssh_key_public_hint : R.string.ssh_key_old_hint);
+        }
+        sshPublicKeyText.setText(Strings.nullToEmpty(line));
     }
 
     protected boolean isSshKeyAuthSelected() {
@@ -435,7 +508,7 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
 
                     setInitialDialogTexts(destinationReachedResult, authorizationResult, sessionCreatedResult, commandExecutedResult);
 
-                    new ShutdownCommandTester(ModifyDeviceActivity.this, new ShutdownExecutorListener() {
+                    ShutdownExecutorListener listener = new ShutdownExecutorListener() {
                         @Override
                         public void onTargetHostReached() {
                             setStepSuccessfullyCompleted(destinationReachedResult, R.string.test_shutdown_successful_destination);
@@ -476,21 +549,25 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
                         public void onGeneralError(Exception exception, ShutdownModel shutdownModel) {
                             runOnUiThread(() -> {
                                 optionalErrorMessage.setVisibility(View.VISIBLE);
+                                if (exception instanceof HostKeyRejectedException) {
+                                    dialog.dismiss();
+                                    askToTrustHostKey(((HostKeyRejectedException) exception).getKey());
+                                    return;
+                                }
                                 optionalErrorMessage.setText(getTextByExceptionType(exception, shutdownModel));
                             });
                         }
 
-                    }).startShutdownCommandTest(device, getSelectedOs(deviceSshOsSpinner));
-
-                    dialog.show();
+                    };
+                    startConnectionTest(device, listener, dialog);
                 } else {
                     Toast.makeText(ModifyDeviceActivity.this, R.string.add_device_error_save_clicked, Toast.LENGTH_LONG).show();
                 }
             }
 
             private String getTextByExceptionType(Exception exception, ShutdownModel shutdownModel) {
-                if (exception instanceof SshHostKeyMismatchException) {
-                    return getString(R.string.test_shutdown_error_host_key_mismatch, shutdownModel.getSshAddress());
+                if (shutdownModel == null) {
+                    return getString(R.string.test_shutdown_error_unknown_exception, exception.getMessage());
                 } else if (exception instanceof ConnectException) {
                     return getString(R.string.test_shutdown_error_connect_exception, shutdownModel.getSshAddress(), shutdownModel.getSshPort());
                 } else if (exception instanceof UnknownHostException) {
@@ -534,6 +611,47 @@ public abstract class ModifyDeviceActivity extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    private void startConnectionTest(Device device, ShutdownExecutorListener listener, AlertDialog dialog) {
+        String os = getSelectedOs(deviceSshOsSpinner);
+        Signature signature;
+        try {
+            signature = isSshKeyAuthSelected() ? SshKeyManager.signatureToUnlock(sshKeyAlias) : null;
+        } catch (GeneralSecurityException e) {
+            Toast.makeText(this, R.string.ssh_key_unusable, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!isSshKeyAuthSelected() || !SshKeyManager.requiresUser(sshKeyAlias)) {
+            dialog.show();
+            ShutdownExecutor.shutdownDeviceForTest(getApplicationContext(), device, os, null, listener);
+            return;
+        }
+        UserGate.ask(this, getString(R.string.auth_test_connection_subtitle), signature, unlocked -> {
+            dialog.show();
+            ShutdownExecutor.shutdownDeviceForTest(getApplicationContext(), device, os, unlocked, listener);
+        }, () -> {
+        });
+    }
+
+    private void askToTrustHostKey(TofuHostKeyVerifier.Rejected key) {
+        if (isFinishing()) {
+            return;
+        }
+        boolean changed = key.getStoredFingerprint() != null;
+        String message = changed
+                ? getString(R.string.host_key_changed_message, key.getHost(), key.getStoredFingerprint(), key.getPresentedFingerprint())
+                : getString(R.string.host_key_new_message, key.getHost(), key.getPresentedFingerprint());
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(changed ? R.string.host_key_changed_title : R.string.host_key_new_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.host_key_trust, (dialog, which) -> {
+                    TofuHostKeyVerifier.trust(this, key.getHost(), key.getPort(),
+                            key.getPresentedKeyType(), key.getPresentedFingerprint());
+                    sshTestShutdownButton.performClick();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void setInitialDialogTexts(LinearLayout destinationReachedResult, LinearLayout authorizationResult,

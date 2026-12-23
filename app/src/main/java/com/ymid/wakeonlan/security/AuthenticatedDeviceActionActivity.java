@@ -16,18 +16,17 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.biometric.BiometricManager;
-import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.google.common.base.Strings;
 
+import java.security.GeneralSecurityException;
+import java.security.Signature;
 import java.util.Collections;
 import java.util.Set;
-import java.util.concurrent.Executor;
 
 import com.ymid.wakeonlan.R;
 import com.ymid.wakeonlan.persistence.models.Device;
@@ -48,8 +47,11 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
     private static final String TAG = "AuthDeviceAction";
     private static final String PREF_REQUIRE_AUTH = "pref_require_auth";
 
-    private static final int AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG
-            | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+    /** A task of its own: with only NEW_TASK, an editor left open would come to the front and swallow the request. */
+    public static final int OUTSIDE_APP_FLAGS = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
+
+    @Nullable
+    private Runnable pendingPrompt;
 
     public static void startWake(Context context, int deviceId) {
         start(context, deviceId, ACTION_WAKE, false);
@@ -72,9 +74,9 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
     }
 
     public static void requestFromBackground(Context context, Device device, String action) {
-        if (!isAuthRequired(context)) {
-            if (!DeviceActionExecutor.execute(context, device, action)) {
-                Log.w(TAG, "Could not execute " + action + " for " + device.name);
+        if (ACTION_WAKE.equals(action) && !isAuthRequired(context)) {
+            if (!DeviceActionExecutor.execute(context, device, action, null)) {
+                Log.w(TAG, "Could not execute " + action);
             }
             return;
         }
@@ -85,7 +87,7 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
         }
 
         Intent intent = createIntent(context, device.id, action, true);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(OUTSIDE_APP_FLAGS);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, (action + "_" + device.id).hashCode(),
                 intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationHelper.INSTANCE.sendActionConfirmationNotification(context, device.name,
@@ -96,7 +98,7 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
         return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_REQUIRE_AUTH, true);
     }
 
-    private static Intent createIntent(Context context, int deviceId, String action, boolean externalOrigin) {
+    public static Intent createIntent(Context context, int deviceId, String action, boolean externalOrigin) {
         Intent intent = new Intent(context, AuthenticatedDeviceActionActivity.class);
         intent.putExtra(EXTRA_DEVICE_ID, deviceId);
         intent.putExtra(EXTRA_DEVICE_ACTION, action);
@@ -107,7 +109,7 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
     private static void start(Context context, int deviceId, String action, boolean externalOrigin) {
         Intent intent = createIntent(context, deviceId, action, externalOrigin);
         if (!(context instanceof android.app.Activity)) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.addFlags(OUTSIDE_APP_FLAGS);
         }
         context.startActivity(intent);
     }
@@ -137,69 +139,52 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
 
     private void handleDeviceAction(Device device, String action) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        boolean requireAuth = prefs.getBoolean(PREF_REQUIRE_AUTH, true);
         boolean externalOrigin = getIntent().getBooleanExtra(EXTRA_EXTERNAL_ORIGIN, false);
-        if (!ACTION_EDIT.equals(action)) {
-            if (!requireAuth || (!externalOrigin && shouldSkipAuthentication(prefs))) {
-                executeDeviceAction(device, action);
+        boolean needsAuthentication = ActionAuthPolicy.needsAuthentication(action,
+                prefs.getBoolean(PREF_REQUIRE_AUTH, true), externalOrigin, isDeviceLocked(), isOnTrustedWifi(prefs));
+
+        if (!needsAuthentication) {
+            executeDeviceAction(device, action, null);
+            finish();
+            return;
+        }
+
+        pendingPrompt = () -> authenticate(device, action);
+        askWhenFocused();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        askWhenFocused();
+    }
+
+    /** The system dismisses a prompt shown before this activity is on top, or while the phone is locked. */
+    private void askWhenFocused() {
+        if (pendingPrompt != null && hasWindowFocus()) {
+            Runnable prompt = pendingPrompt;
+            pendingPrompt = null;
+            prompt.run();
+        }
+    }
+
+    private void authenticate(Device device, String action) {
+        Signature signature = null;
+        if (ACTION_SHUTDOWN.equals(action) && "key".equalsIgnoreCase(device.sshAuthType)) {
+            try {
+                signature = SshKeyManager.signatureToUnlock(device.sshKeyAlias);
+            } catch (GeneralSecurityException e) {
+                Log.e(TAG, "The SSH key can no longer be used", e);
+                Toast.makeText(this, R.string.ssh_key_unusable, Toast.LENGTH_LONG).show();
                 finish();
                 return;
             }
         }
 
-        authenticate(device, action);
-    }
-
-    private void authenticate(Device device, String action) {
-        if (!canAuthenticate()) {
-            Toast.makeText(this, R.string.auth_device_action_unavailable, Toast.LENGTH_LONG).show();
+        UserGate.ask(this, getSubtitle(device, action), signature, unlocked -> {
+            executeDeviceAction(device, action, unlocked);
             finish();
-            return;
-        }
-
-        Executor executor = ContextCompat.getMainExecutor(this);
-        BiometricPrompt biometricPrompt = new BiometricPrompt(this, executor, new BiometricPrompt.AuthenticationCallback() {
-            @Override
-            public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
-                super.onAuthenticationSucceeded(result);
-                executeDeviceAction(device, action);
-                finish();
-            }
-
-            @Override
-            public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
-                super.onAuthenticationError(errorCode, errString);
-                Toast.makeText(AuthenticatedDeviceActionActivity.this, R.string.auth_device_action_failed, Toast.LENGTH_SHORT).show();
-                finish();
-            }
-
-            @Override
-            public void onAuthenticationFailed() {
-                super.onAuthenticationFailed();
-                Toast.makeText(AuthenticatedDeviceActionActivity.this, R.string.auth_device_action_failed, Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        BiometricPrompt.PromptInfo.Builder promptBuilder = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle(getString(R.string.auth_device_action_title))
-                .setSubtitle(getSubtitle(device, action));
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            promptBuilder.setAllowedAuthenticators(AUTHENTICATORS);
-        } else {
-            promptBuilder.setDeviceCredentialAllowed(true);
-        }
-
-        biometricPrompt.authenticate(promptBuilder.build());
-    }
-
-    private boolean canAuthenticate() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return BiometricManager.from(this).canAuthenticate(AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS;
-        }
-
-        KeyguardManager keyguardManager = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-        return keyguardManager != null && keyguardManager.isDeviceSecure();
+        }, this::finish);
     }
 
     private String getSubtitle(Device device, String action) {
@@ -212,7 +197,7 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
         return getString(R.string.auth_wake_device_subtitle, device.name);
     }
 
-    private void executeDeviceAction(Device device, String action) {
+    private void executeDeviceAction(Device device, String action, @Nullable Signature signature) {
         if (ACTION_EDIT.equals(action)) {
             Intent intent = new Intent(this, EditDeviceActivity.class);
             Bundle bundle = new Bundle();
@@ -221,7 +206,7 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
             startActivity(intent);
             return;
         }
-        if (!DeviceActionExecutor.execute(this, device, action)) {
+        if (!DeviceActionExecutor.execute(this, device, action, signature)) {
             showActionError();
         }
     }
@@ -230,7 +215,12 @@ public class AuthenticatedDeviceActionActivity extends AppCompatActivity {
         Toast.makeText(this, R.string.auth_device_action_error, Toast.LENGTH_SHORT).show();
     }
 
-    private boolean shouldSkipAuthentication(SharedPreferences prefs) {
+    private boolean isDeviceLocked() {
+        KeyguardManager keyguardManager = getSystemService(KeyguardManager.class);
+        return keyguardManager != null && keyguardManager.isDeviceLocked();
+    }
+
+    private boolean isOnTrustedWifi(SharedPreferences prefs) {
         Set<String> trustedSsids = prefs.getStringSet("pref_trusted_ssids", Collections.emptySet());
         if (trustedSsids == null || trustedSsids.isEmpty()) {
             return false;

@@ -102,7 +102,6 @@
     <string name="test_shutdown_error_auth_exception">Benutzer %1$s konnte am Zielsystem %2$s nicht authentifiziert werden</string>
     <string name="test_shutdown_error_execution_exception">Kommando \"%1$s\" wurde mit Status code %2$d beendet (%3$s)</string>
     <string name="test_shutdown_error_unknown_exception">Unbekannte Fehler: %1$s</string>
-    <string name="test_shutdown_error_host_key_mismatch">Die SSH-Identität von \"%1$s\" hat sich geändert. Die Verbindung wurde zum Schutz Ihrer Zugangsdaten abgelehnt. Wurde der Server neu installiert, speichern Sie dieses Gerät erneut, um dem neuen Schlüssel zu vertrauen.</string>
     <string name="execution_error_unknown">Unbekannter Fehler</string>
     <string name="execution_error_command_not_found">Kommando nicht gefunden</string>
     <string name="execution_error_command_not_executable">Kommando nicht ausführbar</string>
@@ -154,7 +153,7 @@
     <string name="ssh_auth_key">SSH-Schlüssel</string>
     <string name="ssh_key_generate">SSH-Schlüssel generieren</string>
     <string name="ssh_key_public_title">Öffentlicher Schlüssel</string>
-    <string name="ssh_key_public_hint">Fügen Sie diesen Schlüssel zu ~/.ssh/authorized_keys auf Ihrem Gerät hinzu</string>
+    <string name="ssh_key_public_hint">Fügen Sie diese Zeile zu ~/.ssh/authorized_keys auf Ihrem Gerät hinzu. Der Schlüssel kann nur Ihren Befehl ausführen und verlangt Fingerabdruck oder PIN. Wenn Sie den Befehl ändern, kopieren Sie die Zeile erneut.</string>
     <string name="ssh_key_copy">In Zwischenablage kopieren</string>
     <string name="ssh_key_copied">Öffentlicher Schlüssel kopiert</string>
 
@@ -235,4 +234,30 @@
         <item>Netzwerk scannen</item>
         <item>Geräte suchen</item>
     </string-array>
+
+    <!-- SSH identity, keys and confirmation -->
+    <string name="pref_require_auth_summary">PIN oder Biometrie zum Wecken verlangen. Herunterfahren fragt immer nach</string>
+    <string name="pref_trusted_ssids_summary">WLANs auswählen, in denen ohne Nachfrage geweckt werden darf</string>
+    <string name="auth_test_connection_subtitle">SSH-Schlüssel entsperren, um die Verbindung zu testen</string>
+    <string name="ssh_key_old_hint">Dieser Schlüssel ist noch nicht an Ihren Fingerabdruck gebunden. Erzeugen Sie einen neuen und ersetzen Sie die Zeile in ~/.ssh/authorized_keys.</string>
+    <string name="ssh_key_needs_command">Geben Sie unten den Befehl ein, um die Zeile für Ihr Gerät zu erhalten</string>
+    <string name="ssh_key_needs_screen_lock">Richten Sie vor dem Erstellen eines SSH-Schlüssels eine Displaysperre ein</string>
+    <string name="ssh_key_unusable">Dieser SSH-Schlüssel funktioniert nicht mehr. Erzeugen Sie im Gerät einen neuen</string>
+    <string name="host_key_new_title">Ist das Ihr Computer?</string>
+    <string name="host_key_new_message">Erste Verbindung mit %1$s. Vergleichen Sie die Identität mit der Anzeige Ihres Computers:\n\n%2$s\n\nFühren Sie auf dem Computer aus:\nfor k in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf $k; done</string>
+    <string name="host_key_changed_title">Die Identität hat sich geändert</string>
+    <string name="host_key_changed_message">%1$s zeigt nicht die von Ihnen bestätigte Identität. Jemand könnte sich als dieser Computer ausgeben. Nur akzeptieren, wenn Sie das System neu installiert oder die SSH-Schlüssel geändert haben.\n\nVorher:\n%2$s\n\nJetzt:\n%3$s</string>
+    <string name="host_key_trust">Stimmt überein</string>
+    <string name="notification_shutdown_failed_title">%1$s wurde nicht heruntergefahren</string>
+    <string name="notification_shutdown_failed_body">Der Befehl konnte nicht ausgeführt werden. Tippen, um das Gerät zu prüfen und die Verbindung zu testen.</string>
+    <string name="notification_shutdown_identity_body">Die SSH-Identität ist nicht bestätigt, es wurde nichts gesendet. Tippen und die Verbindung testen, um sie zu prüfen.</string>
+    <string name="pref_require_auth_title">Authentifizierung verlangen</string>
+    <string name="pref_auth_network_category">Vertrauenswürdige Netzwerke</string>
+    <string name="pref_scan_wifi_title">WLANs suchen</string>
+    <string name="pref_scan_wifi_summary">WLANs in der Nähe suchen und als vertrauenswürdig markieren</string>
+    <string name="pref_trusted_ssids_title">Vertrauenswürdige WLANs</string>
+    <string name="pref_trusted_ssids_summary_empty">Kein vertrauenswürdiges WLAN</string>
+    <string name="shutdown_toast_sending_command">%s wird heruntergefahren…</string>
+    <string name="notification_shutdown_sent_title">Befehl zum Herunterfahren gesendet</string>
+    <string name="notification_shutdown_sent_body">%1$s hat den Befehl erhalten</string>
 </resources>

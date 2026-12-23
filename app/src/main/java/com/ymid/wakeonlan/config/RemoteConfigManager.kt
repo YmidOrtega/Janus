@@ -1,6 +1,7 @@
 package com.ymid.wakeonlan.config
 
 import com.google.firebase.ktx.Firebase
+import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.google.firebase.remoteconfig.ktx.remoteConfig
 import com.ymid.wakeonlan.BuildConfig
@@ -56,7 +57,11 @@ object RemoteConfigManager {
     // ── Internal helpers ──────────────────────────────────────────────────────
 
     private fun flag(key: String, default: Boolean): Boolean =
-        if (firebaseAvailable) Firebase.remoteConfig.getBoolean(key) else default
+        if (!firebaseAvailable) default
+        else Firebase.remoteConfig.getValue(key).let {
+            // Static means the defaults file has not loaded yet, and would read as false
+            if (it.source == FirebaseRemoteConfig.VALUE_SOURCE_STATIC) default else it.asBoolean()
+        }
 
     private fun longValue(key: String, default: Long): Long =
         if (firebaseAvailable) Firebase.remoteConfig.getLong(key) else default

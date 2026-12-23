@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.ymid.wakeonlan.R
+import com.ymid.wakeonlan.security.AuthenticatedDeviceActionActivity
 
 object NotificationHelper {
 
@@ -89,6 +90,31 @@ object NotificationHelper {
         NotificationManagerCompat.from(context).notify(("shutdown_$deviceName").hashCode(), n)
     }
 
+    /** Tapping it opens the device editor, where an unconfirmed identity can be checked. */
+    fun sendShutdownFailedNotification(context: Context, deviceId: Int, deviceName: String, identityNotConfirmed: Boolean) {
+        if (!hasPostNotificationsPermission(context)) return
+        val body = if (identityNotConfirmed) R.string.notification_shutdown_identity_body
+        else R.string.notification_shutdown_failed_body
+        val edit = AuthenticatedDeviceActionActivity.createIntent(
+            context, deviceId, AuthenticatedDeviceActionActivity.ACTION_EDIT, true
+        ).addFlags(AuthenticatedDeviceActionActivity.OUTSIDE_APP_FLAGS)
+        val n = NotificationCompat.Builder(context, CHANNEL_ACTION_REQUESTS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notification_shutdown_failed_title, deviceName))
+            .setContentText(context.getString(body))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(body)))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context, "failed_$deviceId".hashCode(), edit,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            )
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(("shutdown_$deviceName").hashCode(), n)
+    }
+
     fun sendActionConfirmationNotification(
         context: Context,
         deviceName: String,
@@ -96,7 +122,7 @@ object NotificationHelper {
         confirmIntent: PendingIntent
     ) {
         if (!hasPostNotificationsPermission(context)) {
-            Log.w("NotificationHelper", "Cannot request confirmation for $deviceName: notifications not allowed")
+            Log.w("NotificationHelper", "Cannot request confirmation: notifications not allowed")
             return
         }
         val title = if (shutdown) R.string.notification_confirm_shutdown_title else R.string.notification_confirm_wake_title

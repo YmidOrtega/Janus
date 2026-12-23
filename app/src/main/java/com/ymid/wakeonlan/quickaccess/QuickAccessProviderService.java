@@ -65,7 +65,8 @@ public class QuickAccessProviderService extends ControlsProviderService {
 
         DeviceRepository.getInstance(this).getByIdAsync(Integer.parseInt(controlId), device -> {
             if (device != null) {
-                AuthenticatedDeviceActionActivity.startWake(this, device.id);
+                // A service cannot open the prompt over Device Controls, so it asks through a notification
+                AuthenticatedDeviceActionActivity.requestFromBackground(this, device, AuthenticatedDeviceActionActivity.ACTION_WAKE);
                 Schedulers.io().scheduleDirect(() ->
                         StatefulControlService.createAndUpdateStatefulControl(controlId, processor, this));
             }

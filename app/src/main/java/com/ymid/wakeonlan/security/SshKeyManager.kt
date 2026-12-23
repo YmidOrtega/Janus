@@ -1,13 +1,20 @@
 package com.ymid.wakeonlan.security
 
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.math.BigInteger
+import java.security.GeneralSecurityException
+import java.security.InvalidKeyException
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.Signature
 import java.security.interfaces.ECPublicKey
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.ECGenParameterSpec
@@ -24,22 +31,31 @@ object SshKeyManager {
     // The app was called Aweken: keys already in the Keystore live under this prefix
     const val ALIAS_PREFIX = "aweken_ssh_"
 
-    @JvmStatic
-    fun generateKeyPair(): String = generateKeyPair("${ALIAS_PREFIX}${UUID.randomUUID()}")
+    /** Below Android 11 a key cannot ask for a PIN on each use, so it stays open this long after one. */
+    private const val LEGACY_UNLOCK_SECONDS = 30
 
+    /**
+     * The Keystore itself refuses to sign with this key until the user shows a fingerprint or PIN.
+     * Throws if the phone has no screen lock, because there is nothing to tie the key to.
+     */
     @JvmStatic
-    fun generateKeyPair(deviceId: Int): String {
-        return generateKeyPair(aliasFor(deviceId))
-    }
-
-    @JvmStatic
-    fun generateKeyPair(alias: String): String {
-        val spec = KeyGenParameterSpec.Builder(
-            alias,
-            KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
-        )
+    @Throws(GeneralSecurityException::class)
+    fun generateKeyPair(): String {
+        val alias = "$ALIAS_PREFIX${UUID.randomUUID()}"
+        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(ECGenParameterSpec(EC_CURVE))
             .setDigests(KeyProperties.DIGEST_SHA256)
+            .setUserAuthenticationRequired(true)
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    setUserAuthenticationParameters(
+                        0, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    setUserAuthenticationValidityDurationSeconds(LEGACY_UNLOCK_SECONDS)
+                }
+            }
             .build()
 
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE_PROVIDER)
@@ -48,6 +64,42 @@ object SshKeyManager {
 
         return alias
     }
+
+    /** False for keys made before signing required the user; they keep working until replaced. */
+    @JvmStatic
+    fun requiresUser(alias: String): Boolean = runCatching {
+        val key = privateKey(alias)
+        KeyFactory.getInstance(key.algorithm, KEYSTORE_PROVIDER)
+            .getKeySpec(key, KeyInfo::class.java)
+            .isUserAuthenticationRequired
+    }.getOrDefault(false)
+
+    /**
+     * The signature the user has to unlock before connecting, or null when the key does not need
+     * one: old keys, and Android 10 and older, where the prompt opens the key for a few seconds.
+     */
+    @JvmStatic
+    @Throws(GeneralSecurityException::class)
+    fun signatureToUnlock(alias: String): Signature? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !requiresUser(alias)) return null
+        return Signature.getInstance("SHA256withECDSA").apply { initSign(privateKey(alias)) }
+    }
+
+    /**
+     * The authorized_keys line for this key. The server runs [command] and nothing else, whatever
+     * the client asks for, so a stolen key can only shut the machine down.
+     * Null when the command could break out of its quotes.
+     */
+    @JvmStatic
+    fun authorizedKeysLine(publicKey: String, command: String): String? {
+        val clean = command.trim()
+        if (clean.isEmpty() || clean.endsWith("\\") || clean.any { it.isISOControl() }) return null
+        return "restrict,pty,command=\"${clean.replace("\"", "\\\"")}\" $publicKey"
+    }
+
+    private fun privateKey(alias: String): PrivateKey =
+        KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }.getKey(alias, null) as? PrivateKey
+            ?: throw InvalidKeyException("No SSH key in the Keystore")
 
     @JvmStatic
     fun getOpenSshPublicKey(alias: String): String? = try {
@@ -61,9 +113,6 @@ object SshKeyManager {
             else -> null
         }
     } catch (_: Exception) { null }
-
-    @JvmStatic
-    fun aliasFor(deviceId: Int) = "$ALIAS_PREFIX$deviceId"
 
     @JvmStatic
     fun deleteKeyPair(alias: String) {

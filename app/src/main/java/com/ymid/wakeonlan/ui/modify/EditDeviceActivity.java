@@ -15,7 +15,6 @@ import java.util.Objects;
 
 import com.ymid.wakeonlan.R;
 import com.ymid.wakeonlan.persistence.models.Device;
-import com.ymid.wakeonlan.security.TofuHostKeyVerifier;
 
 public class EditDeviceActivity extends ModifyDeviceActivity {
 
@@ -132,39 +131,34 @@ public class EditDeviceActivity extends ModifyDeviceActivity {
     @Override
     protected void persistDevice(Device device) {
         deviceRepository.updateAsync(device);
-        forgetPinnedHostKey(device);
-    }
-
-    private void forgetPinnedHostKey(Device device) {
-        if (Strings.isNullOrEmpty(device.sshAddress)) return;
-
-        int sshPort = device.sshPort != null && device.sshPort > 0 ? device.sshPort : 22;
-        TofuHostKeyVerifier.forget(this, device.sshAddress, sshPort);
     }
 
     @Override
     protected Device buildDeviceFromInputs() {
-        device.name = getDeviceNameInputText();
-        device.statusIp = getDeviceStatusIpText();
-        device.macAddress = getDeviceMacInputText();
-        device.broadcastAddress = getDeviceBroadcastAddressText();
-        device.port = getPort();
-        device.wanIp = getDeviceWanAddressText();
-        device.wanPort = getDeviceWanPort();
-        device.secureOnPassword = getDeviceSecureOnPassword();
-        device.remoteShutdownEnabled = getDeviceRemoteShutdownEnabled();
-        device.sshAddress = getDeviceSshAddress();
-        device.sshPort = getDeviceSshPort();
-        device.sshUsername = getDeviceSshUsername();
-        device.sshPassword = getDeviceSshPassword();
-        device.sshCommand = getDeviceSshCommand();
-        device.shutdownOs = getSelectedOs(deviceSshOsSpinner);
-        device.sshAuthType = getDeviceSshAuthType();
-        device.sshKeyAlias = getDeviceSshKeyAlias();
+        // A copy: testing the connection must not make unsaved changes look saved
+        Device edited = new Device();
+        edited.id = device.id;
+        edited.name = getDeviceNameInputText();
+        edited.statusIp = getDeviceStatusIpText();
+        edited.macAddress = getDeviceMacInputText();
+        edited.broadcastAddress = getDeviceBroadcastAddressText();
+        edited.port = getPort();
+        edited.wanIp = getDeviceWanAddressText();
+        edited.wanPort = getDeviceWanPort();
+        edited.secureOnPassword = getDeviceSecureOnPassword();
+        edited.remoteShutdownEnabled = getDeviceRemoteShutdownEnabled();
+        edited.sshAddress = getDeviceSshAddress();
+        edited.sshPort = getDeviceSshPort();
+        edited.sshUsername = getDeviceSshUsername();
+        edited.sshPassword = getDeviceSshPassword();
+        edited.sshCommand = getDeviceSshCommand();
+        edited.shutdownOs = getSelectedOs(deviceSshOsSpinner);
+        edited.sshAuthType = getDeviceSshAuthType();
+        edited.sshKeyAlias = getDeviceSshKeyAlias();
         String group = getDeviceGroupInputText();
-        device.groupName = group.isEmpty() ? null : group;
+        edited.groupName = group.isEmpty() ? null : group;
 
-        return device;
+        return edited;
     }
 
 }

@@ -11,12 +11,18 @@ import net.schmizz.sshj.transport.verification.HostKeyVerifier
 import java.security.MessageDigest
 import java.security.PublicKey
 
+/**
+ * Accepts only host keys the user has confirmed. An unknown or changed key is rejected before any
+ * credential is sent, and kept in [rejected] so the device editor can show it and ask.
+ */
 class TofuHostKeyVerifier(context: Context) : HostKeyVerifier {
 
-    class Mismatch(
+    class Rejected(
         val host: String,
         val port: Int,
-        val storedFingerprint: String,
+        /** Null when no key had been confirmed for this host. */
+        val storedFingerprint: String?,
+        val presentedKeyType: String,
         val presentedFingerprint: String
     )
 
@@ -24,7 +30,7 @@ class TofuHostKeyVerifier(context: Context) : HostKeyVerifier {
     private val prefs: SharedPreferences by lazy { knownHostsPrefs(appContext) }
 
     @Volatile
-    var mismatch: Mismatch? = null
+    var rejected: Rejected? = null
         private set
 
     override fun verify(hostname: String, port: Int, key: PublicKey): Boolean {
@@ -32,18 +38,13 @@ class TofuHostKeyVerifier(context: Context) : HostKeyVerifier {
         val keyType = KeyType.fromKey(key).toString()
         val fingerprint = fingerprint(key)
 
-        val stored = prefs.getString(entryKey, null)
-        if (stored == null) {
-            prefs.edit().putString(entryKey, "$keyType $fingerprint").apply()
-            return true
-        }
+        val storedFingerprint = prefs.getString(entryKey, null)?.substringAfterLast(' ')
 
-        val storedFingerprint = stored.substringAfterLast(' ')
         if (storedFingerprint == fingerprint) {
             return true
         }
 
-        mismatch = Mismatch(hostname, port, storedFingerprint, fingerprint)
+        rejected = Rejected(hostname, port, storedFingerprint, keyType, fingerprint)
         return false
     }
 
@@ -56,11 +57,11 @@ class TofuHostKeyVerifier(context: Context) : HostKeyVerifier {
     companion object {
         private const val PREFS_FILE = "ssh_known_hosts"
 
-        /** Removes the pinned key so the next connection trusts the newly presented one. */
+        /** Pins exactly the key the user has just seen, not whatever the host presents next. */
         @JvmStatic
-        fun forget(context: Context, hostname: String, port: Int) {
+        fun trust(context: Context, hostname: String, port: Int, keyType: String, fingerprint: String) {
             knownHostsPrefs(context.applicationContext).edit()
-                .remove(entryKey(hostname, port))
+                .putString(entryKey(hostname, port), "$keyType $fingerprint")
                 .apply()
         }
 

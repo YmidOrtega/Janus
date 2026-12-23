@@ -1,5 +1,8 @@
 package com.ymid.wakeonlan.quicksettings;
 
+import android.annotation.SuppressLint;
+import android.app.PendingIntent;
+import android.content.Intent;
 import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
@@ -83,10 +86,32 @@ public abstract class DeviceTileService extends TileService implements DeviceSta
         }
         if (lastDeviceStatus == DeviceStatus.ONLINE) {
             if (device.remoteShutdownEnabled) {
-                AuthenticatedDeviceActionActivity.startShutdown(this, device.id);
+                request(AuthenticatedDeviceActionActivity.ACTION_SHUTDOWN);
             }
         } else {
-            AuthenticatedDeviceActionActivity.startWake(this, device.id);
+            request(AuthenticatedDeviceActionActivity.ACTION_WAKE);
+        }
+    }
+
+    private void request(String action) {
+        if (isLocked()) {
+            unlockAndRun(() -> openGate(action));
+        } else {
+            openGate(action);
+        }
+    }
+
+    /** startActivity from a tile is blocked since Android 14; only this call may open an activity. */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @SuppressWarnings("deprecation")
+    private void openGate(String action) {
+        Intent intent = AuthenticatedDeviceActionActivity.createIntent(this, device.id, action, true)
+                .addFlags(AuthenticatedDeviceActionActivity.OUTSIDE_APP_FLAGS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startActivityAndCollapse(PendingIntent.getActivity(this, ("tile_" + action + "_" + device.id).hashCode(),
+                    intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        } else {
+            startActivityAndCollapse(intent);
         }
     }
 

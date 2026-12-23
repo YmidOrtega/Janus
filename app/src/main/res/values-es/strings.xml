@@ -101,7 +101,7 @@
     <string name="ssh_auth_key">Clave SSH</string>
     <string name="ssh_key_generate">Generar clave SSH</string>
     <string name="ssh_key_public_title">Clave pública</string>
-    <string name="ssh_key_public_hint">Agrega esta clave a ~/.ssh/authorized_keys en tu dispositivo</string>
+    <string name="ssh_key_public_hint">Agrega esta línea a ~/.ssh/authorized_keys en tu equipo. La clave solo puede ejecutar tu comando de apagado y pide tu huella o PIN para firmar. Si cambias el comando, copia la línea otra vez.</string>
     <string name="ssh_key_copy">Copiar al portapapeles</string>
     <string name="ssh_key_copied">Clave pública copiada al portapapeles</string>
     <string name="trusted_wifi_done">Listo</string>
@@ -110,7 +110,6 @@
     <string name="update_downloaded_message">Actualización descargada. Reinicia para instalarla.</string>
     <string name="update_downloaded_action">Reiniciar</string>
 
-    <string name="test_shutdown_error_host_key_mismatch">La identidad SSH de \"%1$s\" ha cambiado. La conexión fue rechazada para proteger tus credenciales. Si el servidor fue reinstalado legítimamente, guarda este dispositivo de nuevo para confiar en su nueva clave.</string>
     <string name="notification_channel_action_requests">Solicitudes de acción</string>
     <string name="notification_channel_action_requests_desc">Pide confirmar las solicitudes de encendido o apagado de rutinas y otras apps</string>
     <string name="notification_confirm_wake_title">¿Encender %1$s?</string>
@@ -200,4 +199,37 @@
         <item>escanear red</item>
         <item>buscar equipos</item>
     </string-array>
+
+    <!-- SSH identity, keys and confirmation -->
+    <string name="pref_require_auth_summary">Pide PIN o huella para encender equipos. Apagar siempre la pide</string>
+    <string name="pref_trusted_ssids_summary">Elige en qué redes Wi‑Fi se pueden encender equipos sin preguntar</string>
+    <string name="auth_test_connection_subtitle">Desbloquea la clave SSH para probar la conexión</string>
+    <string name="ssh_key_old_hint">Esta clave es anterior a la protección con huella. Genera una nueva y reemplaza su línea en ~/.ssh/authorized_keys.</string>
+    <string name="ssh_key_needs_command">Escribe abajo el comando de apagado para obtener la línea de tu equipo</string>
+    <string name="ssh_key_needs_screen_lock">Configura un bloqueo de pantalla antes de crear una clave SSH</string>
+    <string name="ssh_key_unusable">Esta clave SSH ya no sirve. Edita el equipo y genera una nueva</string>
+    <string name="host_key_new_title">¿Este es tu equipo?</string>
+    <string name="host_key_new_message">Primera conexión con %1$s. Compara su identidad con la que muestra tu equipo:\n\n%2$s\n\nEn el equipo, ejecuta:\nfor k in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf $k; done</string>
+    <string name="host_key_changed_title">La identidad cambió</string>
+    <string name="host_key_changed_message">%1$s no muestra la identidad que confirmaste. Alguien podría estar suplantándolo. Acepta solo si reinstalaste el sistema o cambiaste sus claves SSH.\n\nAntes:\n%2$s\n\nAhora:\n%3$s</string>
+    <string name="host_key_trust">Coinciden</string>
+    <string name="notification_shutdown_failed_title">No se apagó %1$s</string>
+    <string name="notification_shutdown_failed_body">No se pudo completar la orden. Toca para revisar el equipo y probar la conexión.</string>
+    <string name="notification_shutdown_identity_body">Su identidad SSH no está confirmada y no se envió nada. Toca y usa la prueba de conexión para comprobarla.</string>
+    <string name="auth_device_action_title">Confirma que eres tú</string>
+    <string name="auth_edit_device_subtitle">Confirma para editar %1$s</string>
+    <string name="auth_wake_device_subtitle">Confirma para encender %1$s</string>
+    <string name="auth_shutdown_device_subtitle">Confirma para apagar %1$s</string>
+    <string name="auth_device_action_unavailable">Configura un bloqueo de pantalla o huella para controlar equipos</string>
+    <string name="auth_device_action_failed">Hace falta confirmar tu identidad para continuar</string>
+    <string name="auth_device_action_error">No se pudo controlar el equipo</string>
+    <string name="pref_require_auth_title">Pedir autenticación</string>
+    <string name="pref_auth_network_category">Redes de confianza</string>
+    <string name="pref_scan_wifi_title">Buscar redes Wi‑Fi</string>
+    <string name="pref_scan_wifi_summary">Busca redes cercanas para marcarlas como de confianza</string>
+    <string name="pref_trusted_ssids_title">Redes Wi‑Fi de confianza</string>
+    <string name="pref_trusted_ssids_summary_empty">Ninguna red de confianza</string>
+    <string name="shutdown_toast_sending_command">Apagando %s…</string>
+    <string name="notification_shutdown_sent_title">Orden de apagado enviada</string>
+    <string name="notification_shutdown_sent_body">%1$s recibió la orden de apagado</string>
 </resources>
