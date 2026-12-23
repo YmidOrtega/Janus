@@ -45,9 +45,9 @@ public class MainActivityTest {
     // ── Layout sanity ─────────────────────────────────────────────────────────
 
     @Test
-    public void launches_showsFab() {
+    public void launches_showsAddButton() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
-            onView(withId(R.id.add_device_fab)).check(matches(isDisplayed()));
+            onView(withId(R.id.add_device_button)).check(matches(isDisplayed()));
         }
     }
 
@@ -61,9 +61,9 @@ public class MainActivityTest {
     // ── Navigation ────────────────────────────────────────────────────────────
 
     @Test
-    public void fabClick_opensAddDeviceActivity() {
+    public void addButton_opensAddDeviceActivity() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
-            onView(withId(R.id.add_device_fab)).perform(click());
+            onView(withId(R.id.add_device_button)).perform(click());
             intended(hasComponent(AddDeviceActivity.class.getName()));
         }
     }
