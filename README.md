@@ -34,11 +34,15 @@ The app stores what it takes to log into your machines, so it treats them that w
 - **Encrypted database.** Devices and their SSH credentials live in Room on SQLCipher. The passphrase is
   random, generated on first launch, and kept in the Android Keystore, never in the code. A plaintext
   database from an older version is encrypted in place on startup.
-- **Host keys pinned on first use.** The first SSH connection stores the host key fingerprint. If it ever
-  changes, Janus refuses to connect instead of sending your password to a machine that may not be yours.
-- **Biometrics or PIN before acting.** Editing a device always asks. Waking and shutting down skip it only
-  on Wi-Fi networks you mark as trusted, and never when the request comes from outside the app (voice, a
-  tile, a shortcut).
+- **Host keys you confirm.** The connection test shows the fingerprint of the machine's host key and the
+  command that prints the real one. Until you confirm they match, and again if the key ever changes, Janus
+  refuses to connect instead of sending your password to a machine that may not be yours.
+- **Biometrics or PIN before acting.** Shutting down and editing always ask, wherever the request comes from.
+  Waking skips it on Wi-Fi networks you mark as trusted, or if you turn the setting off. Turning it off,
+  trusting a network, and exporting or importing devices ask too.
+- **A key that can only shut down.** Keys generated in Janus never leave the Android Keystore and sign only
+  after your fingerprint or PIN. Janus gives you the `authorized_keys` line with `restrict` and a forced
+  `command`, so the key can't open a shell or a tunnel on your machine.
 - `allowBackup` is off, so the database never leaves the phone in a cloud backup.
 
 ## What it does
@@ -101,16 +105,17 @@ Release builds read their signing config from Gradle properties: `UPLOAD_KEYSTOR
 ## Testing
 
 ```bash
-./gradlew :app:testDebugUnitTest     # 154 JVM tests
+./gradlew :app:testDebugUnitTest     # 163 JVM tests
 ./gradlew connectedAndroidTest       # UI tests on a device or emulator
 ```
 
 The unit tests cover the magic packet, MAC, address, port and SecureOn validation, the command bar parser,
-App Actions fulfillment, the shutdown model, console rows and Umbral transitions.
+App Actions fulfillment, the shutdown model, when authentication is required, the `authorized_keys` line,
+backup validation, console rows and Umbral transitions.
 The rendering tests use simulated devices. To export the power cycle frames,
 set `UMBRAL_FRAMES` to an existing output directory and run the Umbral tests.
 
-GitHub Actions builds every push. The `Jenkinsfile` runs the unit tests, builds the release bundle and
+GitHub Actions builds and tests pull requests and every push to `main`. The `Jenkinsfile` runs the unit tests, builds the release bundle and
 publishes it to Google Play: `master` to beta at 20 %, `release` and `develop` to internal testing.
 
 ## Project layout

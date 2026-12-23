@@ -24,7 +24,11 @@ App name: Janus. Base package/applicationId: `com.ymid.wakeonlan`.
 - Database encryption: `DatabaseInstanceManager` uses SQLCipher (native) and will migrate an existing plaintext DB in-place to an encrypted DB using `DatabaseKeyManager`. This runs on app startup if a DB file exists. Key facts:
   - DB file name is `database-name` (searchable string in code).
   - Migration will open plaintext DB and create an encrypted copy, then replace the original file. Be careful when writing tests or modifying DB code.
+  - `RawKeyMigration` then moves the encrypted DB from a passphrase to a raw key (`x'…'`), which skips SQLCipher's key derivation on every open. The key is already 32 random bytes, so the derivation added no strength.
   - Main-thread queries are not enabled. Use `DeviceRepository.getAllAsync(...)` or the LiveData from `getAllAsObservable()`.
+- Authentication: `ActionAuthPolicy` decides when a fingerprint or PIN is needed, and `UserGate` shows the prompt. Shutting down and editing always ask. Launch `AuthenticatedDeviceActionActivity` from outside the app with `OUTSIDE_APP_FLAGS`.
+- SSH host keys: `TofuHostKeyVerifier` rejects unknown and changed keys. Only the dialog in `ModifyDeviceActivity` may trust one. Never accept a key silently.
+- SSH keys: `SshKeyManager` creates Keystore keys that sign only after authentication, so the signature has to be unlocked before connecting.
 - Room migrations are implemented as classes in `persistence/migrations` and are registered in `DatabaseInstanceManager` (look at `addMigrations(...)`).
 - Uses Java 8 Streams and `androidx.lifecycle.Transformations.map()` for LiveData mapping (see `DeviceRepository`).
 - Data binding and view binding: `app/build.gradle` enables `dataBinding` and `viewBinding` is enabled in `shared-build.gradle`.
