@@ -26,7 +26,7 @@ public class WakeDeviceReceiver extends BroadcastReceiver {
             try {
                 if (device != null && device.macAddress != null && !device.macAddress.isEmpty()) {
                     AuthenticatedDeviceActionActivity.requestFromBackground(context, device, AuthenticatedDeviceActionActivity.ACTION_WAKE);
-                    Log.i("WakeDeviceReceiver", "WoL requested: " + device.name);
+                    Log.i("WakeDeviceReceiver", "WoL requested");
                 } else {
                     Log.w("WakeDeviceReceiver", "Device not found or missing MAC");
                 }
