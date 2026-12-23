@@ -239,6 +239,7 @@
     <string name="pref_require_auth_summary">PIN oder Biometrie zum Wecken verlangen. Herunterfahren fragt immer nach</string>
     <string name="pref_trusted_ssids_summary">WLANs auswählen, in denen ohne Nachfrage geweckt werden darf</string>
     <string name="auth_test_connection_subtitle">SSH-Schlüssel entsperren, um die Verbindung zu testen</string>
+    <string name="auth_change_security_subtitle">Authentifizieren, um den Schutz zu verringern</string>
     <string name="auth_export_subtitle">Authentifizieren, um Geräte zu exportieren</string>
     <string name="auth_import_subtitle">Authentifizieren, um Geräte zu ersetzen</string>
     <string name="backup_import_confirm_title">Alle Geräte ersetzen?</string>

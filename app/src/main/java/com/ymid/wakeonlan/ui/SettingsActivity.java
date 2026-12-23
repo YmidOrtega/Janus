@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.ymid.wakeonlan.R;
+import com.ymid.wakeonlan.security.UserGate;
 import com.ymid.wakeonlan.monitoring.MonitoringScheduler;
 
 public class SettingsActivity extends AppCompatActivity {
@@ -63,6 +64,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     public static class SettingsFragment extends PreferenceFragmentCompat implements TrustedWifiDialogFragment.Callback {
 
+        private static final String PREF_REQUIRE_AUTH = "pref_require_auth";
         private static final String PREF_TRUSTED_SSIDS = "pref_trusted_ssids";
         private static final String PREF_SCAN_WIFI = "pref_scan_wifi";
 
@@ -112,6 +114,17 @@ public class SettingsActivity extends AppCompatActivity {
             setPreferencesFromResource(R.xml.preferences, rootKey);
 
             wifiManager = (WifiManager) requireContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            SwitchPreferenceCompat requireAuthPreference = findPreference(PREF_REQUIRE_AUTH);
+            if (requireAuthPreference != null) {
+                requireAuthPreference.setOnPreferenceChangeListener((preference, newValue) -> {
+                    // Without a screen lock there is nobody to ask, and the setting only blocks the owner
+                    if (Boolean.TRUE.equals(newValue) || !UserGate.hasScreenLock(requireContext())) {
+                        return true;
+                    }
+                    askOwner(() -> requireAuthPreference.setChecked(false));
+                    return false;
+                });
+            }
             trustedSsidsPreference = findPreference(PREF_TRUSTED_SSIDS);
             scanWifiPreference = findPreference(PREF_SCAN_WIFI);
             monitoringPreference = findPreference(MonitoringScheduler.PREF_MONITORING_ENABLED);
@@ -298,6 +311,20 @@ public class SettingsActivity extends AppCompatActivity {
 
         @Override
         public void onTrustedWifiSelection(Set<String> selected) {
+            if (getTrustedSsids().containsAll(selected)) {
+                saveTrustedSsids(selected);
+            } else {
+                askOwner(() -> saveTrustedSsids(selected));
+            }
+        }
+
+        private void askOwner(Runnable onGranted) {
+            UserGate.ask(requireActivity(), getString(R.string.auth_change_security_subtitle), null,
+                    signature -> onGranted.run(), () -> {
+                    });
+        }
+
+        private void saveTrustedSsids(Set<String> selected) {
             if (trustedSsidsPreference != null) {
                 // Save to SharedPreferences
                 getPreferenceManager().getSharedPreferences()

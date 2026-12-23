@@ -204,6 +204,7 @@
     <string name="pref_require_auth_summary">Pide PIN o huella para encender equipos. Apagar siempre la pide</string>
     <string name="pref_trusted_ssids_summary">Elige en qué redes Wi‑Fi se pueden encender equipos sin preguntar</string>
     <string name="auth_test_connection_subtitle">Desbloquea la clave SSH para probar la conexión</string>
+    <string name="auth_change_security_subtitle">Confirma que eres tú para reducir la protección</string>
     <string name="auth_export_subtitle">Confirma que eres tú para exportar tus equipos</string>
     <string name="auth_import_subtitle">Confirma que eres tú para reemplazar tus equipos</string>
     <string name="backup_import_confirm_title">¿Reemplazar todos los equipos?</string>

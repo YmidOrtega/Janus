@@ -297,6 +297,7 @@
 
     <!-- SSH identity, keys and confirmation -->
     <string name="auth_test_connection_subtitle">Unlock the SSH key to test the connection</string>
+    <string name="auth_change_security_subtitle">Authenticate to lower the app’s protection</string>
     <string name="auth_export_subtitle">Authenticate to export your devices</string>
     <string name="auth_import_subtitle">Authenticate to replace your devices</string>
     <string name="backup_import_confirm_title">Replace all devices?</string>
