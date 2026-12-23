@@ -43,7 +43,7 @@ public class PingRunnable implements Runnable {
                 @Override
                 public void onPing(final long timeMs) {
                     if (timeMs == -1L) {
-                        Log.w(getClass().getSimpleName(), String.format("Ping timed out for IP %s", device.statusIp));
+                        Log.w(getClass().getSimpleName(), "Ping timed out");
                         notifyDeviceStatusListeners(new DeviceStatusSnapshot(DeviceStatus.OFFLINE, null));
                         return;
                     }
@@ -52,14 +52,14 @@ public class PingRunnable implements Runnable {
 
                 @Override
                 public void onPingException(final Exception e) {
-                    Log.w(getClass().getSimpleName(), String.format("Error while pinging device with IP %s", device.statusIp), e);
+                    Log.w(getClass().getSimpleName(), "Error while pinging device", e);
                     notifyDeviceStatusListeners(new DeviceStatusSnapshot(DeviceStatus.OFFLINE, null));
                 }
             });
             ping.setTimeoutMs(1000);
             ping.run();
         } catch (Throwable t) {
-            Log.w(getClass().getSimpleName(), String.format("Critical error while pinging device with IP %s", ipToPing), t);
+            Log.w(getClass().getSimpleName(), "Critical error while pinging device", t);
             notifyDeviceStatusListeners(new DeviceStatusSnapshot(DeviceStatus.UNKNOWN, null));
         }
     }

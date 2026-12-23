@@ -46,7 +46,7 @@ public class PingStatusTesterPool implements StatusTesterPool {
             StatusTestItem statusTestItem;
 
             if (statusCheckMap.containsKey(device.id) && statusCheckMap.get(device.id) != null) {
-                Log.w(getClass().getSimpleName(), "Another status check already running for device " + device.name);
+                Log.w(getClass().getSimpleName(), "Another status check already running for this device");
 
                 statusTestItem = statusCheckMap.get(device.id);
 
@@ -66,14 +66,14 @@ public class PingStatusTesterPool implements StatusTesterPool {
             statusTestItem.setOrUpdateRunnable(scheduledFuture);
 
             statusCheckMap.put(device.id, statusTestItem);
-            Log.d(getClass().getSimpleName(), "Successfully scheduled new status check for device " + device.name + " of type " + statusTestType);
+            Log.d(getClass().getSimpleName(), "Successfully scheduled new status check of type " + statusTestType);
             Log.d(getClass().getSimpleName(), "Total of " + statusCheckMap.size() + " status checks currently running");
         }
     }
 
     @Override
     public void stopSingle(@NonNull Device device, StatusTestType testType) {
-        Log.d(getClass().getSimpleName(), "Stopping status checks for device " + device.name + " of type " + testType);
+        Log.d(getClass().getSimpleName(), "Stopping status checks of type " + testType);
 
         synchronized (STATUS_LOCK) {
             StatusTestItem statusTestItem = statusCheckMap.get(device.id);

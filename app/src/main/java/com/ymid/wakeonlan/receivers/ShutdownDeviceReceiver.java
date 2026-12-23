@@ -26,7 +26,7 @@ public class ShutdownDeviceReceiver extends BroadcastReceiver {
             try {
                 if (device != null && device.remoteShutdownEnabled) {
                     AuthenticatedDeviceActionActivity.requestFromBackground(context, device, AuthenticatedDeviceActionActivity.ACTION_SHUTDOWN);
-                    Log.i("ShutdownDeviceReceiver", "Shutdown requested: " + device.name);
+                    Log.i("ShutdownDeviceReceiver", "Shutdown requested");
                 } else {
                     Log.w("ShutdownDeviceReceiver", "Device not found or shutdown not enabled");
                 }

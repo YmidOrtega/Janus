@@ -9,6 +9,7 @@ import androidx.lifecycle.Transformations;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -19,6 +20,7 @@ import com.ymid.wakeonlan.persistence.DeviceDao;
 import com.ymid.wakeonlan.persistence.entities.DeviceEntity;
 import com.ymid.wakeonlan.persistence.mapper.DeviceEntityMapper;
 import com.ymid.wakeonlan.persistence.models.Device;
+import com.ymid.wakeonlan.security.SshKeyManager;
 
 public class DeviceRepository {
 
@@ -101,7 +103,11 @@ public class DeviceRepository {
     }
 
     public void update(Device device) {
+        Device previous = getById(device.id);
         dao().update(deviceEntityMapper.modelToEntity(device));
+        if (previous != null && !Objects.equals(previous.sshKeyAlias, device.sshKeyAlias)) {
+            deleteSshKey(previous);
+        }
     }
 
     public void updateAsync(Device device) {
@@ -110,6 +116,7 @@ public class DeviceRepository {
 
     public void delete(Device device) {
         dao().delete(deviceEntityMapper.modelToEntity(device));
+        deleteSshKey(device);
     }
 
     public void deleteAsync(Device device) {
@@ -121,7 +128,16 @@ public class DeviceRepository {
                 .map(deviceEntityMapper::modelToEntity)
                 .toArray(DeviceEntity[]::new);
 
+        List<Device> previous = getAll();
         dao().replaceAllDevices(deviceEntities);
+        previous.forEach(DeviceRepository::deleteSshKey);
+    }
+
+    /** Backups never carry key aliases, so no other device can be using this one. */
+    private static void deleteSshKey(Device device) {
+        if (device.sshKeyAlias != null) {
+            SshKeyManager.deleteKeyPair(device.sshKeyAlias);
+        }
     }
 
 }

@@ -2,6 +2,8 @@ package com.ymid.wakeonlan.shutdown;
 
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import com.google.common.base.Throwables;
 
 import net.schmizz.sshj.DefaultConfig;
@@ -17,6 +19,7 @@ import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.security.Signature;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -24,31 +27,35 @@ import com.ymid.wakeonlan.security.AndroidKeyStoreKeyProvider;
 import com.ymid.wakeonlan.security.KeystoreEcdsaSignature;
 import com.ymid.wakeonlan.security.TofuHostKeyVerifier;
 import com.ymid.wakeonlan.shutdown.exception.CommandExecuteException;
-import com.ymid.wakeonlan.shutdown.exception.SshHostKeyMismatchException;
+import com.ymid.wakeonlan.shutdown.exception.HostKeyRejectedException;
 import com.ymid.wakeonlan.shutdown.listener.ShutdownExecutorListener;
 
 public class ShutdownRunnable implements Runnable {
 
     private static final int CONNECT_TIMEOUT = 5000;
-    private static final int EXECUTE_TIMEOUT = 500;
+    private static final int EXECUTE_TIMEOUT = 5000;
 
     private final ShutdownModel shutdownModel;
     private final ShutdownExecutorListener shutdownExecutorListener;
     private final String os;
     private final boolean blockDangerousCommands;
     private final TofuHostKeyVerifier hostKeyVerifier;
+    @Nullable
+    private final Signature unlockedSignature;
 
     public ShutdownRunnable(ShutdownModel shutdownModel, ShutdownExecutorListener shutdownExecutorListener) {
-        this(shutdownModel, shutdownExecutorListener, "linux", false, null);
+        this(shutdownModel, shutdownExecutorListener, "linux", false, null, null);
     }
 
     public ShutdownRunnable(ShutdownModel shutdownModel, ShutdownExecutorListener shutdownExecutorListener, String os,
-                            boolean blockDangerousCommands, TofuHostKeyVerifier hostKeyVerifier) {
+                            boolean blockDangerousCommands, TofuHostKeyVerifier hostKeyVerifier,
+                            @Nullable Signature unlockedSignature) {
         this.shutdownModel = shutdownModel;
         this.shutdownExecutorListener = shutdownExecutorListener;
         this.os = os == null ? "linux" : os.toLowerCase();
         this.blockDangerousCommands = blockDangerousCommands;
         this.hostKeyVerifier = hostKeyVerifier;
+        this.unlockedSignature = unlockedSignature;
     }
 
     /**
@@ -72,7 +79,7 @@ public class ShutdownRunnable implements Runnable {
 
         DefaultConfig config = new DefaultConfig();
         if (shutdownModel.isKeyAuth()) {
-            config.setKeyAlgorithms(KeystoreEcdsaSignature.replaceIn(config.getKeyAlgorithms()));
+            config.setKeyAlgorithms(KeystoreEcdsaSignature.replaceIn(config.getKeyAlgorithms(), unlockedSignature));
         }
 
         try (SSHClient sshClient = new SSHClient(config)) {
@@ -116,12 +123,10 @@ public class ShutdownRunnable implements Runnable {
 
             shutdownExecutorListener.onCommandExecuteSuccessful();
         } catch (Exception e) {
-            TofuHostKeyVerifier.Mismatch mismatch = hostKeyVerifier == null ? null : hostKeyVerifier.getMismatch();
-            if (mismatch != null) {
-                Log.e(ShutdownRunnable.class.getSimpleName(), "SSH host key mismatch, connection rejected");
-                shutdownExecutorListener.onGeneralError(new SshHostKeyMismatchException(
-                        mismatch.getHost(), mismatch.getPort(),
-                        mismatch.getStoredFingerprint(), mismatch.getPresentedFingerprint()), shutdownModel);
+            TofuHostKeyVerifier.Rejected rejected = hostKeyVerifier == null ? null : hostKeyVerifier.getRejected();
+            if (rejected != null) {
+                Log.w(ShutdownRunnable.class.getSimpleName(), "SSH host key not confirmed, connection rejected");
+                shutdownExecutorListener.onGeneralError(new HostKeyRejectedException(rejected), shutdownModel);
                 return;
             }
 

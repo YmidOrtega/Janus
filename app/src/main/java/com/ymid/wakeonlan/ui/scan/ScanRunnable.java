@@ -31,7 +31,7 @@ final class ScanRunnable implements Callable<Void> {
                     scanCallback.onDeviceFound(address.getHostAddress(), address.getHostName());
                 }
             } catch (Exception e) {
-                Log.e(getClass().getSimpleName(), "Error while scanning " + ipPrefix + i, e);
+                Log.e(getClass().getSimpleName(), "Error while scanning an address", e);
             } finally {
                 scanCallback.onAddressScanned();
             }

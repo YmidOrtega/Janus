@@ -16,16 +16,19 @@ import java.security.PublicKey
  * leaves the Keystore ("no encoding for EC private key"). Without a named provider, Android picks
  * the one that accepts the key. Encoding and verifying the server's host key stay with sshj.
  */
-class KeystoreEcdsaSignature : Signature {
+class KeystoreEcdsaSignature @JvmOverloads constructor(
+    /** Already initialised and unlocked by the user, good for one signature. */
+    private val unlocked: java.security.Signature? = null
+) : Signature {
 
     private val sshj = SignatureECDSA.Factory256().create()
-    private val signer = java.security.Signature.getInstance("SHA256withECDSA")
+    private val signer = unlocked ?: java.security.Signature.getInstance("SHA256withECDSA")
     private var signing = false
 
     override fun getSignatureName(): String = sshj.signatureName
 
     override fun initSign(key: PrivateKey) {
-        signer.initSign(key)
+        if (unlocked == null) signer.initSign(key)
         signing = true
     }
 
@@ -45,18 +48,22 @@ class KeystoreEcdsaSignature : Signature {
 
     override fun verify(signature: ByteArray): Boolean = sshj.verify(signature)
 
-    private class SignatureFactory : Factory.Named<Signature> {
-        override fun create(): Signature = KeystoreEcdsaSignature()
+    private class SignatureFactory(private val unlocked: java.security.Signature?) : Factory.Named<Signature> {
+        override fun create(): Signature = KeystoreEcdsaSignature(unlocked)
         override fun getName(): String = KeyType.ECDSA256.toString()
     }
 
     companion object {
         /** The same list with ecdsa-sha2-nistp256 signed by the Keystore, in the same position. */
         @JvmStatic
-        fun replaceIn(algorithms: List<Factory.Named<KeyAlgorithm>>): List<Factory.Named<KeyAlgorithm>> =
+        @JvmOverloads
+        fun replaceIn(
+            algorithms: List<Factory.Named<KeyAlgorithm>>,
+            unlocked: java.security.Signature? = null
+        ): List<Factory.Named<KeyAlgorithm>> =
             algorithms.map {
                 if (it.name == KeyType.ECDSA256.toString()) {
-                    KeyAlgorithms.Factory(it.name, SignatureFactory(), KeyType.ECDSA256)
+                    KeyAlgorithms.Factory(it.name, SignatureFactory(unlocked), KeyType.ECDSA256)
                 } else {
                     it
                 }

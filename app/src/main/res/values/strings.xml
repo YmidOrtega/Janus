@@ -109,12 +109,12 @@
     <string name="drawer_menu_item_github">Report Issues</string>
     <string name="drawer_menu_item_settings">Settings</string>
     <string name="pref_require_auth_title">Require authentication</string>
-    <string name="pref_require_auth_summary">Require PIN or biometric to control devices</string>
+    <string name="pref_require_auth_summary">Require PIN or biometric to wake devices. Shutting down always asks</string>
     <string name="pref_auth_network_category">Network authentication</string>
     <string name="pref_scan_wifi_title">Scan Wi‑Fi networks</string>
     <string name="pref_scan_wifi_summary">Find nearby Wi‑Fi networks to mark as trusted</string>
     <string name="pref_trusted_ssids_title">Trusted Wi‑Fi networks</string>
-    <string name="pref_trusted_ssids_summary">Choose which Wi‑Fi networks skip authentication</string>
+    <string name="pref_trusted_ssids_summary">Choose which Wi‑Fi networks can wake devices without asking</string>
     <string name="pref_trusted_ssids_summary_empty">No trusted Wi‑Fi selected</string>
     <string name="wifi_scan_failed">Could not start Wi‑Fi scan</string>
     <string name="wifi_scan_empty">No Wi‑Fi networks detected</string>
@@ -156,7 +156,6 @@
     <string name="test_shutdown_error_execution_sudo_prompt">Command \"%1$s\" triggered sudo authentication.\nAllow execution without sudo prompt!</string>
     <string name="test_shutdown_error_unknown_host">Unknown host \"%1$s\"</string>
     <string name="test_shutdown_error_unknown_exception">Encountered unknown error: %1$s</string>
-    <string name="test_shutdown_error_host_key_mismatch">The SSH identity of \"%1$s\" has changed. The connection was rejected to protect your credentials. If the server was legitimately reinstalled, save this device again to trust its new key.</string>
     <string name="execution_error_command_not_found">Command not found</string>
     <string name="execution_error_command_not_executable">Command not executable</string>
     <string name="execution_error_unknown">Unknown</string>
@@ -210,7 +209,7 @@
     <string name="ssh_auth_key">SSH Key</string>
     <string name="ssh_key_generate">Generate SSH key</string>
     <string name="ssh_key_public_title">Public Key</string>
-    <string name="ssh_key_public_hint">Add this key to ~/.ssh/authorized_keys on your device</string>
+    <string name="ssh_key_public_hint">Add this line to ~/.ssh/authorized_keys on your device. The key can only run your shutdown command, and signing asks for your fingerprint or PIN. If you change the command, copy the line again.</string>
     <string name="ssh_key_copy">Copy to clipboard</string>
     <string name="ssh_key_copied">Public key copied to clipboard</string>
 
@@ -295,4 +294,24 @@
         <item>scan network</item>
         <item>find devices</item>
     </string-array>
+
+    <!-- SSH identity, keys and confirmation -->
+    <string name="auth_test_connection_subtitle">Unlock the SSH key to test the connection</string>
+    <string name="auth_change_security_subtitle">Authenticate to lower the app’s protection</string>
+    <string name="auth_export_subtitle">Authenticate to export your devices</string>
+    <string name="auth_import_subtitle">Authenticate to replace your devices</string>
+    <string name="backup_import_confirm_title">Replace all devices?</string>
+    <string name="backup_import_confirm_message">Current devices: %1$d. Devices in the backup: %2$d.\n\nThe current ones and their SSH keys will be deleted.</string>
+    <string name="ssh_key_old_hint">This key was created before Janus tied keys to your fingerprint. Generate a new one and replace its line in ~/.ssh/authorized_keys.</string>
+    <string name="ssh_key_needs_command">Write the shutdown command below to get the line for your device</string>
+    <string name="ssh_key_needs_screen_lock">Set up a screen lock before creating an SSH key</string>
+    <string name="ssh_key_unusable">This SSH key no longer works. Edit the device and generate a new one</string>
+    <string name="host_key_new_title">Is this your computer?</string>
+    <string name="host_key_new_message">First connection to %1$s. Compare its identity with the one your computer shows:\n\n%2$s\n\nOn the computer, run:\nfor k in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf $k; done</string>
+    <string name="host_key_changed_title">The identity has changed</string>
+    <string name="host_key_changed_message">%1$s is not showing the identity you confirmed. Someone may be impersonating it. Accept only if you reinstalled the system or changed its SSH keys.\n\nBefore:\n%2$s\n\nNow:\n%3$s</string>
+    <string name="host_key_trust">They match</string>
+    <string name="notification_shutdown_failed_title">%1$s was not shut down</string>
+    <string name="notification_shutdown_failed_body">The command could not be completed. Tap to review the device and test the connection.</string>
+    <string name="notification_shutdown_identity_body">Its SSH identity is not confirmed, so nothing was sent. Tap, then use the connection test to check it.</string>
 </resources>

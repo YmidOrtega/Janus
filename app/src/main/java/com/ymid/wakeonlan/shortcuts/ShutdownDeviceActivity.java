@@ -29,6 +29,6 @@ public class ShutdownDeviceActivity extends AppCompatActivity {
             return;
         }
 
-        AuthenticatedDeviceActionActivity.startShutdown(this, deviceId);
+        AuthenticatedDeviceActionActivity.startShutdown(this, deviceId, true);
     }
 }

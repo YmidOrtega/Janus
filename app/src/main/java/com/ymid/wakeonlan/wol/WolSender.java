@@ -62,7 +62,7 @@ public class WolSender {
                 }
             }
         } catch (Exception e) {
-            Log.e(WolSender.class.getName(), "Error while sending magic packet to " + address, e);
+            Log.e(WolSender.class.getName(), "Error while sending magic packet", e);
         }
     }
 
