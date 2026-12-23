@@ -19,6 +19,13 @@
 # Local machine configuration
 local.properties
 
+# Signing keys and service configuration
+*.jks
+*.keystore
+*.p12
+google-services.json
+.env
+
 # OS files
 .DS_Store
 Thumbs.db
